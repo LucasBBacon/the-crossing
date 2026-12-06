@@ -29,8 +29,16 @@ public static class Pcg32
 
     public static (uint Value, RngState Next) NextUInt(RngState s)
     {
+        // only an odd increment gives a full-period generator
+        // an even one (a zeroed or corrupt state) can sit on a fixed point, which would hang NextInt's rejection loop
+        if ((s.Inc & 1) == 0)
+        {
+            throw new ArgumentException($"Invalid random state: Icn must be odd, got {s.Inc}.", nameof(s));
+        }
+
         unchecked
         {
+            // the output is computed from state before stepping
             var old = s.State;
             var x = (uint)(((old >> 18) ^ old) >> 27);
             var rot = (int)(old >> 59);
@@ -39,6 +47,9 @@ public static class Pcg32
         }
     }
 
+    /// <summary>
+    /// Uniform integer in <c>0..exclusiveMax-1</c>, without modulo bias.
+    /// </summary>
     public static (int Value, RngState Next) NextInt(RngState s, int exclusiveMax)
     {
         if (exclusiveMax <= 0)
