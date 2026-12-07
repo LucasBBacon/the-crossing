@@ -9,3 +9,8 @@ public abstract record Command;
 /// Move a unit one square in a direction.
 /// </summary>
 public sealed record MoveCommand(UnitId Unit, Direction Dir) : Command;
+
+/// <summary>
+/// Answer the pending decision by picking one of its options.
+/// </summary>
+public sealed record AnswerDecisionCommand(DecisionId Decision, int OptionIndex) : Command;
