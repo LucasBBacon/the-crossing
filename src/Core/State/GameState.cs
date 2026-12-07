@@ -1,0 +1,105 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+
+namespace Crossing.Core;
+
+public readonly record struct UnitId(int Value);
+
+public enum Faction
+{
+    Party,
+    Enemy
+}
+
+/// <summary>
+/// A unit on the grid. <see cref="Boons"/> holds the boon ids the unit has taken.
+/// </summary>
+public sealed record Unit(UnitId Id, GridPos Pos, Faction Faction, ImmutableArray<int> Boons);
+
+public readonly record struct DecisionId(int Value);
+
+public enum DecisionKind
+{
+    ShrineBoon
+};
+
+/// <summary>
+/// A choice the game is waiting on. While one is pending, only an answer to it is valid. 
+/// </summary>
+public sealed record PendingDecision(
+    DecisionId Id,
+    UnitId Unit,
+    DecisionKind Kind,
+    ImmutableArray<int> Options,
+    GridPos Source);
+
+/// <summary>
+/// The complete immutable state of a run. <see cref="Units"/> is kept sorted by id so that
+/// every walk over it is in a fixed order.
+/// </summary>
+public sealed record GameState(
+    GridMap Map,
+    ImmutableArray<Unit> Units,
+    RngStreams Rng,
+    PendingDecision? Pending,
+    long Tick,
+    int NextDecisionId)
+{
+    /// <summary>
+    /// Builds the starting state of a run. Units are sorted by id.
+    /// Throws <see cref="ArgumentException"/> naming the problem if two units share an id, a unit
+    /// stands on a square that is not walkable, or two units share a square.
+    /// </summary>
+    public static GameState Create(GridMap map, IEnumerable<Unit> units, ulong seed)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(units);
+
+        var sorted = units
+            .Select(u => u ?? throw new ArgumentException("Invalid units: a unit is null.", nameof(units)))
+            .OrderBy(u => u.Id.Value)
+            .ToImmutableArray();
+
+        for (var i = 0; i < sorted.Length; i++)
+        {
+            var unit = sorted[i];
+            if (i > 0 && sorted[i - 1].Id == unit.Id)
+            {
+                throw new ArgumentException(
+                    $"Invalid units: duplicate unit id {unit.Id.Value}.",
+                    nameof(units));
+            }
+
+            if (!map.IsWalkable(unit.Pos))
+            {
+                throw new ArgumentException(
+                    $"Invalid units: unit {unit.Id.Value} is on non-walkable square ({unit.Pos.X}, {unit.Pos.Y}).",
+                    nameof(units));
+            }
+
+            for (var j = 0; j < i; j++)
+            {
+                if (sorted[j].Pos == unit.Pos)
+                {
+                    throw new ArgumentException(
+                        $"Invalid units: units {sorted[j].Id.Value} and {unit.Id.Value} share square ({unit.Pos.X}, {unit.Pos.Y}).",
+                        nameof(units));
+                }
+            }
+        }
+
+        return new GameState(map, sorted, RngStreams.FromSeed(seed), null, 0, 1);
+    }
+
+    /// <summary>
+    /// The unit with this id, or null if there is none.
+    /// </summary>
+    public Unit? FindUnit(UnitId id) => Enumerable.FirstOrDefault(Units, unit => unit.Id == id);
+
+    /// <summary>
+    /// The unit standing on <paramref name="p"/>, or null if the square is empty.
+    /// </summary>
+    public Unit? UnitAt(GridPos p) => Enumerable.FirstOrDefault(Units, unit => unit.Pos == p);
+}
