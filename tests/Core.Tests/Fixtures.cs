@@ -14,6 +14,26 @@ internal static class Fixtures
     public static GameState ShrineState() =>
         GameState.Create(GridMap.Parse(".*."), [U(1, 0, 0)], 7);
 
+    /// <summary>
+    /// A 5x5 walled room with a pillar in the middle, hero at (1, 1), seed 7, plus an optional extra unit.
+    /// </summary>
+    public static GameState RingState(Unit? extra = null)
+    {
+        var map = GridMap.Parse(
+            "#####",
+            "#...#",
+            "#.#.#",
+            "#...#",
+            "#####");
+        var units = new List<Unit> { U(1, 1, 1) };
+        if (extra is not null)
+        {
+            units.Add(extra);
+        }
+
+        return GameState.Create(map, units, 7);
+    }
+
     public static void AssertRejected(GameState s, Command c, CommandError e)
     {
         var r = Engine.Apply(s, c);
