@@ -97,7 +97,7 @@ public sealed class GridMap
                     WallChar => Tile.Wall,
                     ShrineChar => Tile.Shrine,
                     _ => throw new ArgumentException(
-                        $"Malformed map: unknown character '{rows[x]}' at row {y} column {x}", nameof(rows)),
+                        $"Malformed map: unknown character '{row[x]}' at row {y} column {x}", nameof(rows)),
                 });
             }
         }

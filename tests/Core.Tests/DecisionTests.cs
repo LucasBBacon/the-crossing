@@ -7,15 +7,7 @@ using static Fixtures;
 
 public class DecisionTests
 {
-    private readonly ITestOutputHelper _testOutputHelper;
-
-    public DecisionTests(ITestOutputHelper testOutputHelper)
-    {
-        _testOutputHelper = testOutputHelper;
-    }
-
-    private static GameState State() =>
-        GameState.Create(GridMap.Parse(".*."), [U(1, 0, 0)], 7);
+    private static GameState State() => ShrineState();
 
     private static GameState AtShrine() =>
         Engine.Apply(State(), new MoveCommand(Hero, Direction.E)).State;
@@ -48,7 +40,6 @@ public class DecisionTests
         var s = AtShrine();
         var options = s.Pending!.Options;
         var r = Engine.Apply(s, new AnswerDecisionCommand(new DecisionId(1), 2));
-        _testOutputHelper.WriteLine(r.ToString());
         Assert.True(r.Ok);
         Assert.Null(r.State.Pending);
         Assert.Equal(new[] { options[2] }, r.State.FindUnit(Hero)!.Boons);
