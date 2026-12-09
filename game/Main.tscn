@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://8tvsj2fhr4cf"]
+
+[ext_resource type="Script" uid="uid://da3wfudc74v8h" path="res://scripts/GameController.cs" id="1_fos0i"]
+[ext_resource type="Script" uid="uid://daa1uc6jgkhpo" path="res://scripts/BoardView.cs" id="2_3dxm6"]
+[ext_resource type="Script" uid="uid://dsradofvo0uuq" path="res://scripts/UnitView.cs" id="3_lgr22"]
+[ext_resource type="Script" uid="uid://7gt1sl1atart" path="res://scripts/IsoCamera.cs" id="4_trn2v"]
+[ext_resource type="Script" uid="uid://bmg6prrb713ys" path="res://scripts/DecisionPanel.cs" id="5_03owx"]
+
+[sub_resource type="Environment" id="Environment_44saq"]
+background_mode = 1
+background_color = Color(0.07, 0.08, 0.1, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Main" type="Node3D" unique_id=1947830550]
+script = ExtResource("1_fos0i")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1937299759]
+environment = SubResource("Environment_44saq")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=958230650]
+transform = Transform3D(0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, -0.75, 0.433013, 0, 10, 0)
+
+[node name="BoardView" type="Node3D" parent="." unique_id=1910621238]
+script = ExtResource("2_3dxm6")
+
+[node name="UnitView" type="MeshInstance3D" parent="." unique_id=1458825817]
+script = ExtResource("3_lgr22")
+
+[node name="IsoCamera" type="Camera3D" parent="." unique_id=1075688756]
+script = ExtResource("4_trn2v")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1649456562]
+
+[node name="DecisionPanel" type="PanelContainer" parent="UI" unique_id=2075110500]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 24.0
+offset_right = 160.0
+offset_bottom = 104.0
+grow_horizontal = 2
+script = ExtResource("5_03owx")
+
+[node name="Layout" type="VBoxContainer" parent="UI/DecisionPanel" unique_id=1985954474]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/DecisionPanel/Layout" unique_id=643462449]
+layout_mode = 2
+text = "Choose a boon"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="UI/DecisionPanel/Layout" unique_id=877819019]
+layout_mode = 2
+alignment = 1

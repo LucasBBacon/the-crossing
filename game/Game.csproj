@@ -1,0 +1,16 @@
+﻿<Project Sdk="Godot.NET.Sdk/4.7.2">
+    <PropertyGroup>
+        <AssemblyName>Game</AssemblyName>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <EnableDynamicLoading>true</EnableDynamicLoading>
+        <RootNamespace>Game</RootNamespace>
+        <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../src/Core/Core.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+      <Content Include="Game.sln" />
+    </ItemGroup>
+</Project>
