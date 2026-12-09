@@ -9,7 +9,9 @@ namespace Crossing.Core;
 /// <summary>
 /// The run seed and every command applied so far. Together they reproduce a run exactly.
 /// Save as single-line JSON in the same versioned style as <see cref="Snapshot"/>;
-/// <see cref="Load"/> reports problems with the same exceptions.
+/// <see cref="Load"/> reports problems with the same exceptions. Two logs with the same
+/// contents are not equal with <c>==</c> (the array compares by reference); compare their
+/// <see cref="Save"/> text instead.
 /// </summary>
 public sealed record CommandLog(ulong Seed, ImmutableArray<Command> Commands)
 {
@@ -18,6 +20,11 @@ public sealed record CommandLog(ulong Seed, ImmutableArray<Command> Commands)
 
     public string Save()
     {
+        if (Commands.IsDefault)
+        {
+            throw new InvalidOperationException("Cannot save a log whose Commands array is uninitialized.");
+        }
+
         return PersistenceJson.Write(new LogDto
         {
             Version = Snapshot.CurrentVersion,
@@ -47,6 +54,9 @@ public sealed record CommandLog(ulong Seed, ImmutableArray<Command> Commands)
 
     private static CommandDto ToDto(Command command) => command switch
     {
+        // written as a number, an undefined direction would give a log that Load refuses
+        MoveCommand m when !Enum.IsDefined(m.Dir) => throw new InvalidOperationException(
+            $"Cannot save a move with undefined direction {(int)m.Dir}."),
         MoveCommand m => new CommandDto
         {
             Type = MoveType,

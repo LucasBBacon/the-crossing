@@ -28,6 +28,23 @@ public class PathfindingTests
         Queries.FindPath(State(), Hero, new GridPos(3, 3))!.Value.AsEnumerable(),
         Queries.FindPath(State(), Hero, new GridPos(3, 3))!.Value);
 
+    [Fact]
+    public void Tie_break_between_equal_paths_is_pinned() =>
+        Assert.Equal(
+            new[] { Direction.E, Direction.E, Direction.S, Direction.S },
+            Queries.FindPath(State(), Hero, new GridPos(3, 3))!.Value);
+
+    [Fact]
+    public void Path_may_cross_a_shrine_and_ignores_a_pending_decision()
+    {
+        var s = ShrineState();
+        Assert.Equal(new[] { Direction.E, Direction.E }, Queries.FindPath(s, Hero, new GridPos(2, 0))!.Value);
+
+        var waiting = Engine.Apply(s, new MoveCommand(Hero, Direction.E)).State;
+        Assert.NotNull(waiting.Pending);
+        Assert.Equal(new[] { Direction.E }, Queries.FindPath(waiting, Hero, new GridPos(2, 0))!.Value);
+    }
+
     [Theory]
     [InlineData(2, 2)] // wall
     [InlineData(9, 9)] // off the map

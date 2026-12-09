@@ -6,7 +6,9 @@
 public abstract record Command;
 
 /// <summary>
-/// Move a unit one square in a direction.
+/// Move a unit one square in a direction. <see cref="Dir"/> must be one of the eight named directions.
+/// any other value is a programming error and <see cref="Engine.Apply"/> throws
+/// <see cref="System.ArgumentOutOfRangeException"/> instead of returning a rejection.
 /// </summary>
 public sealed record MoveCommand(UnitId Unit, Direction Dir) : Command;
 
