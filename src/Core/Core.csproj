@@ -1,5 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+    <Import Project="../../build/Determinism.props"/>
+
     <PropertyGroup>
         <AssemblyName>Crossing.Core</AssemblyName>
         <RootNamespace>Crossing.Core</RootNamespace>

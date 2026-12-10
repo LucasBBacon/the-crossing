@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="../../build/Determinism.props"/>
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+        <AssemblyName>Crossing.AnalyzerSmoke</AssemblyName>
+        <RootNamespace>Crossing.AnalyzerSmoke</RootNamespace>
+    </PropertyGroup>
+
+</Project>

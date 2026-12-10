@@ -1,0 +1,5 @@
+﻿<Project>
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Analyzers/Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all"/>
+    </ItemGroup>
+</Project>
