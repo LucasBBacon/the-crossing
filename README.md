@@ -54,7 +54,9 @@ src/Core/                   Crossing.Core: the rules engine (no Godot)
     Queries/                Read-only questions, e.g. pathfinding
     Random/                 Seeded PCG32 generator
     Persistence/            Versioned snapshots, command logs, replay
+src/Sim/                    Crossing.Sim: console app for headless simulations
 tests/Core.Tests/           xUnit tests, including architecture rules
+content/                    Json data files: classes, species, feats, items, minsters, tables
 game/                       Godot 4.7 C# project (display layer)
     scripts/                GameController, BoardView, UnitView, IsoCamera, DecisionPanel
 ```

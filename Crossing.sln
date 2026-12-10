@@ -8,6 +8,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D2E39ABB
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Core.Tests", "tests\Core.Tests\Core.Tests.csproj", "{E2FEF537-62AA-4EAA-8B86-FD8D91755BC3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sim", "src\Sim\Sim.csproj", "{FA23ECFD-7D07-49F6-9452-682939780799}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 								Debug|Any CPU = Debug|Any CPU
@@ -42,6 +44,18 @@ Global
 								{E2FEF537-62AA-4EAA-8B86-FD8D91755BC3}.Release|x64.Build.0 = Release|Any CPU
 								{E2FEF537-62AA-4EAA-8B86-FD8D91755BC3}.Release|x86.ActiveCfg = Release|Any CPU
 								{E2FEF537-62AA-4EAA-8B86-FD8D91755BC3}.Release|x86.Build.0 = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|Any CPU.Build.0 = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|x64.ActiveCfg = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|x64.Build.0 = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|x86.ActiveCfg = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Debug|x86.Build.0 = Debug|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|Any CPU.ActiveCfg = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|Any CPU.Build.0 = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|x64.ActiveCfg = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|x64.Build.0 = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|x86.ActiveCfg = Release|Any CPU
+					{FA23ECFD-7D07-49F6-9452-682939780799}.Release|x86.Build.0 = Release|Any CPU
 				EndGlobalSection
 				GlobalSection(SolutionProperties) = preSolution
 								HideSolutionNode = FALSE
@@ -49,5 +63,6 @@ Global
 				GlobalSection(NestedProjects) = preSolution
 								{F7C1E888-D67C-45D9-8A0D-5887A5C362E2} = {3278481A-61C3-42CE-B60C-0E1442716322}
 								{E2FEF537-62AA-4EAA-8B86-FD8D91755BC3} = {D2E39ABB-B946-4BD0-9082-4974F60DC9EB}
+					{FA23ECFD-7D07-49F6-9452-682939780799} = {3278481A-61C3-42CE-B60C-0E1442716322}
 				EndGlobalSection
 EndGlobal
