@@ -1,0 +1,116 @@
+﻿# The Crossing
+
+A turn-based RPG played in runs through a randomly generated dungeon. The goal is tabletop-style character building
+(species, class, multiclassing, a meaningful choice at almost every level) with a different build and a different
+dungeon every run. A run takes 1-2 hours, death ends it, and some progress carries over between runs.
+
+The hard part is the rules, not the rendering. The project is set up so the rules stay cheap to test, simulate and
+change: they live in plain C# library with no Godot dependency, and Godot only draws what the library says happened.
+
+> **Status:** milestone **M0 (Skeleton)**. The rules core, its tests and a placeholder isometric scene that moves one
+> unit are in place. Most of the game exists in desgin.
+
+## Quick Start
+
+Requirements:
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download) (pinned in [`global.json`](global.json))
+- [Godot 4.7, .NET build](https://godotengine.org/download) (to run the game scene)
+
+Build and test the rules core:
+
+```powershell
+dotnet test Crossing.sln
+```
+
+Build the Godot project (it is not part of `Crossing.sln`):
+
+```powershell
+dotnet build game/Game.csproj
+```
+
+Run the game: open [`game/project.godot`](game/project.godot) in Godot 4.7 (.NET) and press Play. The main scene is [
+`Main.tscn`](game/Main.tscn).
+
+### Controls (M0 demo)
+
+| Input      | Action                                 |
+|------------|----------------------------------------|
+| Left click | Move the unit to a square              |
+| Q / E      | Rotate the camera                      |
+| 1 / 2/ 3   | Choose an option in a pending decision |
+
+All inputs are Godot input actions, so they can be remapped in the project settings.
+
+## Repository layout
+
+```
+Crossing.sln                Core , Sim, the analyzer and their tests (not the Godot project)
+Direcotry.Build.props       Shared settings: net10.0, nullable, warnings as errors
+src/Core/                   Crossing.Core: the rules engine (no Godot)
+    Engine/                 Commands, events, Engine.Apply
+    State/                  Immutable GameState
+    Grid/                   GridPos, GriddMap
+    Queries/                Read-only questions, e.g. pathfinding
+    Random/                 Seeded PCG32 generator
+    Persistence/            Versioned snapshots, command logs, replay
+src/Sim/                    Crossing.Sim: console app for headless simulations (balance)
+src/Analyzers               Crossing.Analyzers: Roslyn analyzer enforcing determinism rules on Core
+tests/Core.Tests/           xUnit tests, including architecture rules
+tests/Analyzers.Tests/      xUnit tests for the analyzer, one fixture per rule
+tests/AnalyzerSmoke/        Must fail to build with DUN001, proves the analyzer is wired (not in Crossing.sln)
+build/Determinism.props     Wires the analyzer and checked arithmetic into Core
+content/                    Json data files: classes, species, feats, items, minsters, tables
+game/                       Godot 4.7 C# project (display layer)
+    scripts/                GameController, BoardView, UnitView, IsoCamera, DecisionPanel
+```
+
+## Architecture
+
+```
+input ──► GameController ──► Command ──► Engine.Apply(state, command) ──► (new state, events)
+                ▲                                                                │
+                └──────────── plays events as animation, one at a time ◄─────────┘
+```
+
+- **`src/Core` is the only place game rules live.** `Engine.Apply` is a pure function: it takes an immutable `GameState`
+  and a command and returns a new state plus a list of events.
+- **The Godot project never changes the game state.** It turns clicks into commands and plays back the events it gets.
+  What is legal comes form `Engine.Apply` and the query functions.
+- **Runs are deterministic.** The same seed and the same commands always produce the same run, so a run can be saved as
+  a command log and replayed exactly.
+- **Pending Decisions.** When rules need a choice, a decision is raised and the only valid command is an answer to it.
+
+### Rules for the core
+
+- Core has no floating point, `System.Random`, clocks, runtime hashing, culture-sensitive string
+  operations, hash-ordered enumeration, sorts without a registered total comparer, parallelism, Godot,
+  signed `/` and `%` outside `IntMath`, or wrapping arithmetic outside one named file. The determinism
+  analyzer (`src/Analyzers`, rules DUN001–DUN011) enforces this at compile time; it implements DS11, rule 11
+  of the draw-stability rules in section 4.5 of the seeds and validation design ("SV").
+  See `src/Analyzers/Rules.cs`. The no-Godot-in-Core rule is also covered by `ArchitectureTests`.
+- Saves carry a version number, a corrupt or newer save fails with a typed error and never half-loads.
+- CI fails if rule checks (`IsWalkable`, `CheckStep`, `.Step(`) show up in `game/scripts`.
+
+Grid convention: square grid, 8 directions, diagonals cost the same as orthogonal steps, no corner cutting past walls.
+`X` grows east, `Y` grows south.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request, on
+Ubuntu and Windows:
+
+1. `dotnet test Crossing.sln`
+2. `dotnet build game/Game.csproj`, so a core change cannot silently break the
+   Godot project
+3. A check that the display layer contains no rule logic
+
+## Roadmap
+
+| Milestone                 | Contents                                                                                        |
+|---------------------------|-------------------------------------------------------------------------------------------------|
+| **M0 Skeleton** (current) | Solution, tests, command and event loop, placeholder isometric grid, one moving unit            |
+| M1 Vertical slice         | One class, levels 1–3, one generated floor, three enemy types, one boss, basic loot, permadeath |
+| M2 Full run               | Four classes, companions, five floors, level 10, pick-one-of-three offers, save and resume      |
+| M3 Between runs           | Profile, Stairtop hub, unlocks, starting boons, difficulty ladder                               |
+| M4 Breadth                | Species, multiclassing, more content, balance passes with the simulator                         |

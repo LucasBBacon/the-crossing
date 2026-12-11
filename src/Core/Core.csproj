@@ -1,10 +1,14 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+    <Import Project="../../build/Determinism.props"/>
+
     <PropertyGroup>
         <AssemblyName>Crossing.Core</AssemblyName>
         <RootNamespace>Crossing.Core</RootNamespace>
         <TargetFramework>net8.0</TargetFramework>
         <LangVersion>latest</LangVersion>
+        <!-- DUN011 exemption until M1-02 repoints it to the key-algebra file. -->
+        <CrossingWrappingArithmeticFile>Random/Pcg32.cs</CrossingWrappingArithmeticFile>
     </PropertyGroup>
 
 </Project>
