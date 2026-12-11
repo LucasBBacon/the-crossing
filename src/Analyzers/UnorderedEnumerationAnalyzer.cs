@@ -58,7 +58,8 @@ public sealed class UnorderedEnumerationAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze |
+                                               GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
@@ -146,9 +147,15 @@ public sealed class UnorderedEnumerationAnalyzer : DiagnosticAnalyzer
     /// the conversion to <c>IReadOnlyDictionary</c>/<c>IDictionary</c> only feeds a keyed lookup.
     /// </summary>
     private static bool IsLookupExtensionReceiver(IConversionOperation conversion) =>
-        conversion.Parent is IArgumentOperation { Parameter.Ordinal: 0 } argument
-        && argument.Parent is IInvocationOperation { TargetMethod: { IsExtensionMethod: true } method }
-        && method.Name is "GetValueOrDefault" or "TryAdd" or "Remove"
+        conversion.Parent is IArgumentOperation
+        {
+            Parameter.Ordinal: 0,
+            Parent: IInvocationOperation
+            {
+                TargetMethod:
+                { IsExtensionMethod: true, Name: "GetValueOrDefault" or "TryAdd" or "Remove" } method
+            }
+        }
         && method.ContainingType.ToDisplayString() == "System.Collections.Generic.CollectionExtensions";
 
     /// <summary>

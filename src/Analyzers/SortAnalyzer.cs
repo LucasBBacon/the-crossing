@@ -83,7 +83,8 @@ public sealed class SortAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze |
+                                               GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
@@ -96,12 +97,11 @@ public sealed class SortAnalyzer : DiagnosticAnalyzer
                 compilation.GetTypeByMetadataName("System.Linq.Enumerable"),
                 compilation.GetTypeByMetadataName(AttributeName),
                 compilation.GetTypeByMetadataName("System.StringComparer"),
-                Resolve(compilation, new[]
-                {
+                Resolve(compilation, [
                     "System.Collections.Generic.IComparer`1",
                     "System.Collections.IComparer",
-                    "System.Comparison`1",
-                }));
+                    "System.Comparison`1"
+                ]));
 
             start.RegisterOperationAction(
                 c => AnalyzeInvocation(c, (IInvocationOperation)c.Operation, known),
@@ -195,7 +195,10 @@ public sealed class SortAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCollectionExpression(SyntaxNodeAnalysisContext context, CollectionExpressionSyntax node,
         KnownTypes known)
     {
-        var type = context.SemanticModel.GetTypeInfo(node, context.CancellationToken).ConvertedType?.OriginalDefinition;
+        var type = context.SemanticModel
+            .GetTypeInfo(node, context.CancellationToken)
+            .ConvertedType?
+            .OriginalDefinition;
         if (type is INamedTypeSymbol named
             && (known.SortedCollections.Contains(named) || known.ImmutableSortedCollections.Contains(named)))
         {

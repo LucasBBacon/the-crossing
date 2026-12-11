@@ -54,7 +54,8 @@ public sealed class CultureAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze |
+                                               GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
@@ -140,8 +141,7 @@ public sealed class CultureAnalyzer : DiagnosticAnalyzer
         var owner = property.ContainingType;
         var stringComparer = known.StringComparer;
         var cultureInfo = known.CultureInfo;
-        if (property.Name == "Default"
-            && property.IsStatic
+        if (property is { Name: "Default", IsStatic: true }
             && owner is not null
             && Is(owner.OriginalDefinition, known.ComparerOfT)
             && IsStringType(owner.TypeArguments[0]))
