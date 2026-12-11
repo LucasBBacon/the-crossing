@@ -1,4 +1,6 @@
-﻿using System;
+﻿// removed later in M1-02 but for now still going to use wrapping arithmetic
+#pragma warning disable DUN011
+using System;
 
 namespace Crossing.Core;
 
