@@ -118,8 +118,8 @@ public sealed class FloatingPointAnalyzer : DiagnosticAnalyzer
             case IEventSymbol @event:
                 Report(FindFloating(@event.Type), location);
                 break;
-            case IMethodSymbol method when method.AssociatedSymbol is null:
-                // Accessors are covered by their property or event.
+            case IMethodSymbol { AssociatedSymbol: null } method:
+                // accessors are covered by their property or event.
                 AnalyzeSignature(method, Report);
                 break;
             case INamedTypeSymbol type:
@@ -127,6 +127,12 @@ public sealed class FloatingPointAnalyzer : DiagnosticAnalyzer
                 foreach (var @interface in type.Interfaces)
                 {
                     Report(FindFloating(@interface), location);
+                }
+
+                // delegate's implicitly declared invoker never reaches method case
+                if (type.DelegateInvokeMethod is { } invoke)
+                {
+                    AnalyzeSignature(invoke, Report);
                 }
 
                 break;
@@ -172,7 +178,7 @@ public sealed class FloatingPointAnalyzer : DiagnosticAnalyzer
             IPointerTypeSymbol pointer => FindFloating(pointer.PointedAtType),
             INamedTypeSymbol named => named.TypeArguments
                                           .Select(FindFloating)
-                                          .FirstOrDefault(t => t is not null) 
+                                          .FirstOrDefault(t => t is not null)
                                       ?? FindFloating(named.ContainingType),
             _ => null
         };
