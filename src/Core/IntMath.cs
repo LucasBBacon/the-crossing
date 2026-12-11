@@ -52,7 +52,13 @@ public static class IntMath
     {
         if (b == 0) throw new DivideByZeroException();
         if (b == -1) return 0;
-        var r = a  % b;
+        var r = a % b;
         return r != 0 && r < 0 != b < 0 ? r + b : r;
     }
+
+    /// <summary>
+    /// Plain <c>a + b</c> with no <c>checked</c> keyword: throws <see cref="OverflowException"/> only when
+    /// Core is built with <c>CheckForOverflowUnderflow</c>, which the tests assert (DS11).
+    /// </summary>
+    public static int CheckedProbe(int a, int b) => a + b;
 }

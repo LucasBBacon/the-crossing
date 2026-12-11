@@ -17,7 +17,7 @@ public class BannedApiAnalyzer : DiagnosticAnalyzer
 
     private static readonly Entry[] Table =
     [
-        new("System.Random", null, Rules.SystemRandom, "use the seeded Dungeon.Core PCG stream"),
+        new("System.Random", null, Rules.SystemRandom, "use the seeded Crossing.Core PCG stream"),
         new("System.DateTime", ["Now", "UtcNow", "Today"], Rules.Clock, "take time as an explicit input"),
         new("System.DateTimeOffset", ["Now", "UtcNow"], Rules.Clock, "take time as an explicit input"),
         new("System.Environment", ["TickCount", "TickCount64"], Rules.Clock, "take time as an explicit input"),

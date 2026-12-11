@@ -85,7 +85,7 @@ public static class Harness
 
         internal BuildPropertyOptionsProvider(IReadOnlyDictionary<string, string> buildProperties) => _global =
             new Options(buildProperties.ToDictionary(
-                kv => "build_property" + kv.Key,
+                kv => "build_property." + kv.Key,
                 kv => kv.Value,
                 StringComparer.OrdinalIgnoreCase));
 

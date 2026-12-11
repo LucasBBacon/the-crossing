@@ -8,7 +8,7 @@ namespace Crossing.Core.Tests;
 internal static class RepoRoot
 {
     /// <summary>
-    /// Walks up from the test output folder to the folder that holds <c>Dungeon.sln</c>.
+    /// Walks up from the test output folder to the folder that holds <c>Crossing.sln</c>.
     /// </summary>
     internal static string Find()
     {
