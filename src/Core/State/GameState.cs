@@ -36,7 +36,9 @@ public sealed record PendingDecision(
     GridPos Source);
 
 /// <summary>
-/// The complete immutable state of a run. <see cref="Units"/> is kept sorted by id so that
+/// The complete immutable state of a run. <see cref="RunSeed"/> is the 60-bit seed every
+/// random stream is derived from, <see cref="Rng"/> holds the stream's positions.
+/// <see cref="Units"/> is kept sorted by id so that
 /// every walk over it is in a fixed order. Two states with the same contents are not equal
 /// with <c>==</c> or <c>Equals</c> (the map and the arrays compare by reference); compare
 /// their <see cref="Snapshot.Save"/> text instead.
@@ -44,7 +46,8 @@ public sealed record PendingDecision(
 public sealed record GameState(
     GridMap Map,
     ImmutableArray<Unit> Units,
-    RngStreams Rng,
+    ulong RunSeed,
+    RunStreams Rng,
     PendingDecision? Pending,
     long Tick,
     int NextDecisionId)
@@ -59,6 +62,7 @@ public sealed record GameState(
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(units);
+        var streams = RunStreams.FromSeed(Crossing.Core.RunSeed.Validate(seed, nameof(seed)));
 
         var sorted = units
             .Select(u => u ?? throw new ArgumentException("Invalid units: a unit is null.", nameof(units)))
@@ -100,7 +104,7 @@ public sealed record GameState(
             }
         }
 
-        return new GameState(map, sorted, RngStreams.FromSeed(seed), null, 0, 1);
+        return new GameState(map, sorted, seed, streams, null, 0, 1);
     }
 
     /// <summary>

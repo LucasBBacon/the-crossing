@@ -52,7 +52,7 @@ src/Core/                   Crossing.Core: the rules engine (no Godot)
     State/                  Immutable GameState
     Grid/                   GridPos, GriddMap
     Queries/                Read-only questions, e.g. pathfinding
-    Random/                 Seeded PCG32 generator
+    Random/                 Key algebra (SplitMix64) and run streams
     Persistence/            Versioned snapshots, command logs, replay
 src/Sim/                    Crossing.Sim: console app for headless simulations (balance)
 src/Analyzers               Crossing.Analyzers: Roslyn analyzer enforcing determinism rules on Core
@@ -94,6 +94,8 @@ input ──► GameController ──► Command ──► Engine.Apply(state, c
   generator Core adopts (`[GeneratedRegex]`, JSON source generation). Generated code that needs
   wrapping arithmetic must call the key-algebra file, never emit `unchecked`. The no-Godot-in-Core
   rule is also covered by `ArchitectureTests`.
+- All randomness comes from the keys derived from the 60-bit run seed (SplitMix64 key algebra, SV 4.1), a stream is a
+  key and a counter, and every rule draws a fixed number of values.
 - Saves carry a version number, a corrupt or newer save fails with a typed error and never half-loads.
 - CI fails if rule checks (`IsWalkable`, `CheckStep`, `.Step(`) show up in `game/scripts`.
 

@@ -98,7 +98,7 @@ public static class Engine
 
         if (state.Map[to] == Tile.Shrine)
         {
-            var (options, loot) = DrawBoons(state.Rng.Loot);
+            var (options, shrine) = DrawBoons(state.Rng.Shrine);
             var decision = new PendingDecision(new DecisionId(state.NextDecisionId),
                 unit.Id,
                 DecisionKind.ShrineBoon,
@@ -106,7 +106,7 @@ public static class Engine
                 to);
             next = next with
             {
-                Rng = state.Rng with { Loot = loot },
+                Rng = state.Rng with { Shrine = shrine },
                 Pending = decision,
                 NextDecisionId = checked(state.NextDecisionId + 1),
             };
@@ -173,19 +173,22 @@ public static class Engine
     /// <summary>
     /// Draws distinct boon ids from the loot stream, in draw order, skipping repeats.
     /// </summary>
-    private static (ImmutableArray<int> Options, RngState Next) DrawBoons(RngState loot)
+    private static (ImmutableArray<int> Options, DrawStream Next) DrawBoons(DrawStream shrine)
     {
-        var options = ImmutableArray.CreateBuilder<int>(ShrineBoonChoices);
-        while (options.Count < ShrineBoonChoices)
+        var boons = new int[BoonCount];
+        for (var i = 0; i < BoonCount; i++)
         {
-            (var boon, loot) = Pcg32.NextInt(loot, BoonCount);
-            if (!options.Contains(boon))
-            {
-                options.Add(boon);
-            }
+            boons[i] = i;
         }
 
-        return (options.MoveToImmutable(), loot);
+        for (var i = 0; i < ShrineBoonChoices; i++)
+        {
+            (var offset, shrine) = shrine.NextBelow(checked((ulong)(BoonCount - i)));
+            var j = checked(i + (int)offset);
+            (boons[i], boons[j]) = (boons[j], boons[i]);
+        }
+
+        return (ImmutableArray.Create(boons, 0, ShrineBoonChoices), shrine);
     }
 
     private static int IndexOfUnit(GameState state, UnitId id)

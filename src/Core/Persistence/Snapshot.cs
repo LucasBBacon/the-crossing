@@ -22,12 +22,15 @@ public sealed class SnapshotFormatException : Exception
 }
 
 /// <summary>
-/// The save was written by a newer version of the game than this one can read.
+/// The save carries a version this build does not read: a newer one, or an older one whose format
+/// was retired (each save version is read only by the builds that write it).
 /// </summary>
 public sealed class SnapshotVersionException : Exception
 {
-    public SnapshotVersionException(int found) : base(
-        $"Save has version {found}, but this build reads up to version {Snapshot.CurrentVersion}.")
+    public SnapshotVersionException(int found)
+        : base(found > Snapshot.CurrentVersion
+            ? $"Save has version {found}, but this build reads up to version {Snapshot.CurrentVersion}."
+            : $"Save has version {found}, and this build no longer reads it (it reads version {Snapshot.CurrentVersion}).")
     {
         Found = found;
     }
@@ -45,15 +48,40 @@ public sealed class SnapshotVersionException : Exception
 /// </summary>
 public static class Snapshot
 {
-    public const int CurrentVersion = 1;
+    /// <summary>
+    /// The only version this build reads and writes, shared with <see cref="CommandLog"/>.
+    /// Version 2 (M1-02) stores the run seed and stream counters.
+    /// Version 1 held PCG32 states.
+    /// </summary>
+    public const int CurrentVersion = 2;
 
+    /// <summary>
+    /// Writes <paramref name="s"/>.
+    /// Only the run seed and the stream counters are stored, so a state whose
+    /// run seed is not below 2^60, or whose stream keys are not the ones that
+    /// seed derives, cannot be saved (it would load as a different run);
+    /// both throw <see cref="InvalidOperationException"/>.
+    /// </summary>
     public static string Save(GameState s)
     {
         ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(s.Rng);
+        if (s.RunSeed >= RunSeed.Limit)
+        {
+            throw new InvalidOperationException($"Cannot have a seed whose run seed {s.RunSeed} is not below 2^60.");
+        }
+
+        var keys = RunStreams.FromSeed(s.RunSeed);
+        if (s.Rng.Combat.Key != keys.Combat.Key || s.Rng.Shrine.Key != keys.Shrine.Key)
+        {
+            throw new InvalidOperationException(
+                $"Cannot save a state whose stream keys are not derived from its run seed {s.RunSeed}.");
+        }
 
         return PersistenceJson.Write(new StateDto
         {
             Version = CurrentVersion,
+            RunSeed = s.RunSeed,
             Map = s.Map.ToRows().ToArray(),
             Units = s.Units.Select(u => new UnitDto
             {
@@ -65,9 +93,8 @@ public static class Snapshot
             }).ToArray(),
             Rng = new RngStreamsDto
             {
-                Generation = ToDto(s.Rng.Generation),
-                Combat = ToDto(s.Rng.Combat),
-                Loot = ToDto(s.Rng.Loot),
+                Combat = s.Rng.Combat.Counter,
+                Shrine = s.Rng.Shrine.Counter,
             },
             Pending = s.Pending is null
                 ? null
@@ -87,9 +114,10 @@ public static class Snapshot
 
     /// <summary>
     /// Rebuilds a state from <see cref="Save"/> output.
-    /// Throws <see cref="SnapshotVersionException"/> for a save from a newer version and
-    /// <see cref="SnapshotFormatException"/> for anything else that is wrong;
-    /// it never returns a partly loaded state.
+    /// Throws <see cref="SnapshotVersionException"/> for a save of any version other than
+    /// <see cref="CurrentVersion"/> and <see cref="SnapshotFormatException"/> for anything
+    /// else that is wrong, including a run seed of 2^60 or more, it never returns a partly loaded state.
+    /// Stream keys are re-derived from the run seed, so only the counters come from the file.
     /// </summary>
     public static GameState Load(string json) => PersistenceJson.Read<StateDto, GameState>(json, FromDto);
 
@@ -115,16 +143,15 @@ public static class Snapshot
             units.Add(unit);
         }
 
-        // create applies the same placement rules as a new run:
-        // unique ids, walkable squares, one unit per square.
-        // fresh random streams are replaced by saved ones below
-        var state = GameState.Create(map, units, 0);
+        // Create applies the same rules as a new run:
+        // a run seed below 2^60, unique ids, walkable squares, one unit per square
+        // Its streams have the right keys the saved counters are put back below
+        var state = GameState.Create(map, units, PersistenceJson.Need(dto.RunSeed, "runSeed"));
 
         var rngDto = PersistenceJson.Need(dto.Rng, "rng");
-        var rng = new RngStreams(
-            FromDto(rngDto.Generation, "generation"),
-            FromDto(rngDto.Combat, "combat"),
-            FromDto(rngDto.Loot, "loot"));
+        var rng = new RunStreams(
+            state.Rng.Combat.Skip(NeedCounter(rngDto.Combat, "rng combat")),
+            state.Rng.Shrine.Skip(NeedCounter(rngDto.Shrine, "rng shrine")));
 
         var tick = PersistenceJson.Need(dto.Tick, "tick");
         if (tick < 0)
@@ -197,6 +224,17 @@ public static class Snapshot
         return state with { Rng = rng, Pending = pending, Tick = tick, NextDecisionId = nextDecisionId };
     }
 
+    private static ulong NeedCounter(ulong? value, string name)
+    {
+        var counter = PersistenceJson.Need(value, name);
+        if (counter == ulong.MaxValue)
+        {
+            throw new SnapshotFormatException($"Invalid save: {name} {counter} leaves the stream no draws.");
+        }
+
+        return counter;
+    }
+
     private static void NeedBoonIds(ImmutableArray<int> boons, string name)
     {
         foreach (var boon in boons)
@@ -208,24 +246,6 @@ public static class Snapshot
         }
     }
 
-    private static RngDto ToDto(RngState s) => new() { State = s.State, Inc = s.Inc };
-
-    private static RngState FromDto(RngDto? dto, string name)
-    {
-        var d = PersistenceJson.Need(dto, $"rng {name}");
-        var s = new RngState(
-            PersistenceJson.Need(d.State, $"rng {name} state"),
-            PersistenceJson.Need(d.Inc, $"rng {name} inc"));
-
-        // an event increment is never produced by seeding and would break generator
-        if ((s.Inc & 1) == 0)
-        {
-            throw new SnapshotFormatException($"Invalid save: rng {name} inc {s.Inc} is not odd.");
-        }
-
-        return s;
-    }
-
     // The file format
     // Kept apart from the domain records so that refactoring a record does not silently change what is written to disk
 
@@ -234,23 +254,26 @@ public static class Snapshot
         [JsonPropertyName("version"), JsonPropertyOrder(0)]
         public int? Version { get; set; }
 
-        [JsonPropertyName("map"), JsonPropertyOrder(1)]
+        [JsonPropertyName("runSeed"), JsonPropertyOrder(1)]
+        public ulong? RunSeed { get; set; }
+
+        [JsonPropertyName("map"), JsonPropertyOrder(2)]
         public string[]? Map { get; set; }
 
-        [JsonPropertyName("units"), JsonPropertyOrder(2)]
+        [JsonPropertyName("units"), JsonPropertyOrder(3)]
         public UnitDto?[]? Units { get; set; }
 
-        [JsonPropertyName("rng"), JsonPropertyOrder(3)]
+        [JsonPropertyName("rng"), JsonPropertyOrder(4)]
         public RngStreamsDto? Rng { get; set; }
 
         // required: Save always writes it (as null when nothing is pending), so its absence means a damaged file
-        [JsonPropertyName("pending"), JsonPropertyOrder(4), JsonRequired]
+        [JsonPropertyName("pending"), JsonPropertyOrder(5), JsonRequired]
         public PendingDto? Pending { get; set; }
 
-        [JsonPropertyName("tick"), JsonPropertyOrder(5)]
+        [JsonPropertyName("tick"), JsonPropertyOrder(6)]
         public long? Tick { get; set; }
 
-        [JsonPropertyName("nextDecisionId"), JsonPropertyOrder(6)]
+        [JsonPropertyName("nextDecisionId"), JsonPropertyOrder(7)]
         public int? NextDecisionId { get; set; }
     }
 
@@ -274,14 +297,11 @@ public static class Snapshot
 
     private sealed class RngStreamsDto
     {
-        [JsonPropertyName("generation"), JsonPropertyOrder(0)]
-        public RngDto? Generation { get; set; }
+        [JsonPropertyName("combat"), JsonPropertyOrder(0)]
+        public ulong? Combat { get; set; }
 
-        [JsonPropertyName("combat"), JsonPropertyOrder(1)]
-        public RngDto? Combat { get; set; }
-
-        [JsonPropertyName("loot"), JsonPropertyOrder(2)]
-        public RngDto? Loot { get; set; }
+        [JsonPropertyName("shrine"), JsonPropertyOrder(1)]
+        public ulong? Shrine { get; set; }
     }
 
     private sealed class RngDto
@@ -331,7 +351,7 @@ internal static class PersistenceJson
 
     /// <summary>
     /// Checks the version, parses <paramref name="json"/> into DTO and builds the result.
-    /// Every failure other than a newer version surfaces as <see cref="SnapshotFormatException"/>.
+    /// Every failure other than an unread version surfaces as <see cref="SnapshotFormatException"/>.
     /// </summary>
     public static TResult Read<TDto, TResult>(string json, Func<TDto, TResult> build) where TDto : class
     {
@@ -376,7 +396,7 @@ internal static class PersistenceJson
         throw new SnapshotFormatException($"Invalid save: unknown {name} '{needed}'.");
     }
 
-    // runs before any content is looked at, so a save from a newer version is reported as
+    // runs before any content is looked at, so a save from another version is reported as
     // such even when its layout has changed beyond recognition.
     private static void CheckVersion(string json)
     {
@@ -396,13 +416,8 @@ internal static class PersistenceJson
         // a version too large for an int is still a newer version, not a damaged file
         var found = (int)Math.Clamp(wide, int.MinValue, int.MaxValue);
 
-        switch (found)
-        {
-            case > Snapshot.CurrentVersion:
-                throw new SnapshotVersionException(found);
-            case < Snapshot.CurrentVersion:
-                throw new SnapshotFormatException($"Invalid save: unsupported version {found}.");
-        }
+        if (found != Snapshot.CurrentVersion)
+            throw new SnapshotVersionException(found);
 
         RejectDuplicateProperties(doc.RootElement);
     }
