@@ -9,7 +9,8 @@ namespace Crossing.Core;
 /// <summary>
 /// The run seed and every command applied so far. Together they reproduce a run exactly.
 /// Save as single-line JSON in the same versioned style as <see cref="Snapshot"/>;
-/// <see cref="Load"/> reports problems with the same exceptions. Two logs with the same
+/// <see cref="Load"/> reports problems with the same exceptions, and refuses a seed of 2^60
+/// or more, which no run can have. Two logs with the same
 /// contents are not equal with <c>==</c> (the array compares by reference); compare their
 /// <see cref="Save"/> text instead.
 /// </summary>
@@ -37,7 +38,7 @@ public sealed record CommandLog(ulong Seed, ImmutableArray<Command> Commands)
 
     private static CommandLog FromDto(LogDto dto)
     {
-        var seed = PersistenceJson.Need(dto.Seed, "seed");
+        var seed = RunSeed.Validate(PersistenceJson.Need(dto.Seed, "seed"), "seed");
         var commands = ImmutableArray.CreateBuilder<Command>();
         foreach (var c in PersistenceJson.Need(dto.Commands, "commands"))
         {
