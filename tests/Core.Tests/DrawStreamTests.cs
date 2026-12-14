@@ -45,10 +45,14 @@ public class DrawStreamTests
         Assert.Throws<ArgumentOutOfRangeException>(() => DrawStream.Open(K).NextBelow(0));
 
     [Fact]
-    public void Counter_overflow_throws()
-    {
-#if DEBUG
+    public void Counter_overflow_throws() =>
         Assert.Throws<OverflowException>(() => new DrawStream(K, ulong.MaxValue).Next());
-#endif
-    }
+
+    [Fact]
+    public void Skip_overflow_throws() =>
+        Assert.Throws<OverflowException>(() => new DrawStream(K, ulong.MaxValue).Skip(1));
+
+    [Fact]
+    public void Skip_zero_leaves_the_stream_unchanged() =>
+        Assert.Equal(new DrawStream(K, 5), new DrawStream(K, 5).Skip(0));
 }
