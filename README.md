@@ -49,11 +49,12 @@ Crossing.sln                Core , Sim, the analyzer and their tests (not the Go
 Direcotry.Build.props       Shared settings: net10.0, nullable, warnings as errors
 src/Core/                   Crossing.Core: the rules engine (no Godot)
     Engine/                 Commands, events, Engine.Apply
-    State/                  Immutable GameState
+    State/                  Immutable GameState and its core-state digest
     Grid/                   GridPos, GriddMap
     Queries/                Read-only questions, e.g. pathfinding
     Random/                 Key algebra (SplitMix64) and run streams
     Persistence/            Versioned snapshots, command logs, replay
+    Canonical/              CanonicalWriter, CanonicalReader, SHA-256 Digest (SV 4.5)
 src/Sim/                    Crossing.Sim: console app for headless simulations (balance)
 src/Analyzers               Crossing.Analyzers: Roslyn analyzer enforcing determinism rules on Core
 tests/Core.Tests/           xUnit tests, including architecture rules
