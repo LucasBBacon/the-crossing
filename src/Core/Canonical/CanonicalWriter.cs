@@ -26,9 +26,14 @@ public sealed class CanonicalWriter
     private bool _rootDone;
 
     /// <summary>
-    /// The bytes written so far.
+    /// The bytes of the complete root record. Throws until that record has been ended.
     /// </summary>
-    public byte[] ToArray() => _buffer.WrittenSpan.ToArray();
+    public byte[] ToArray()
+    {
+        if (_frames.Count != 0 || !_rootDone)
+            throw new InvalidOperationException("The root record is not complete.");
+        return _buffer.WrittenSpan.ToArray();
+    }
 
     /// <summary>
     /// The canonical bytes of <paramref name="value"/>, written as one root record.
@@ -43,7 +48,7 @@ public sealed class CanonicalWriter
             throw new InvalidOperationException("Canonical value did not write exactly one complete record.");
         }
 
-        return w.ToArray();
+        return w._buffer.WrittenSpan.ToArray();
     }
 
     /// <summary>
@@ -306,14 +311,14 @@ public sealed class CanonicalWriter
         var start = _buffer.WrittenCount;
         _frames.Add(new Frame(1));
         writeItem(this, item);
-        
+
         if (_frames.Count != depth + 1 || _frames[depth].Next != 1)
             throw new InvalidOperationException("A collection element must write exactly one value, with ordinal 0.");
-        
+
         // the reader bounds a count by the bytes left, which needs every element to take a byte
         if (_buffer.WrittenCount == start)
             throw new InvalidOperationException("A collection element must not be empty (a record with no fields).");
-        
+
         _frames.RemoveAt(depth);
     }
 

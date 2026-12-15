@@ -105,6 +105,28 @@ public class CanonicalReaderTests
         }));
     }
     
+    // writer refuses empty collection elements, reader must too
+    [Fact]
+    public void Empty_collection_element_is_rejected()
+    {
+        // root record of 2 fields: a list of 2 zero-field records, then a UInt64
+        // 8 tail bytes keep the count (2) within the bytes left, son only the empty-element rule can reject it
+        byte[] bytes = [0x02, 0x00, 0x00, 0x00, 0x2A, 0, 0, 0, 0, 0, 0, 0];
+        Assert.Throws<CanonicalFormatException>(() => CanonicalReader.Deserialize(bytes, r =>
+        {
+            r.BeginRecord(2);
+            var list = r.ReadList(0, e => e.ReadRecord(0, n =>
+            {
+                n.BeginRecord(0);
+                n.EndRecord();
+                return 0;
+            }));
+            var tail = r.ReadUInt64(1);
+            r.EndRecord();
+            return (list, tail);
+        }));
+    }
+    
     [Fact]
     public void Reader_ordinal_errors_throw() {
         var r = new CanonicalReader(Sample.PinnedBytes);

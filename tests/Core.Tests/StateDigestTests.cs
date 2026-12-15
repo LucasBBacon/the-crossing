@@ -63,11 +63,51 @@ public class StateDigestTests
         Assert.Throws<ArgumentException>(() => StateDigest.Of(forged));
     }
 
+    // GameState.Create, Save and Load accept negative ids, so digest must too
     [Fact]
-    public void A_negative_unit_id_throws()
+    public void Negative_unit_ids_are_digested_in_id_order()
     {
-        var s = RingState();
-        var bad = s with { Units = [U(-1, 1, 1)] };
-        Assert.Throws<ArgumentException>(() => StateDigest.Of(bad));
+        var s = RingState(U(-5, 3, 3));
+        var reversed = s with { Units = [.. s.Units.Reverse()] };
+        Assert.Equal(StateDigest.Of(s), StateDigest.Of(reversed));
+        Assert.NotEqual(StateDigest.Of(s), StateDigest.Of(RingState(U(5, 3, 3))));
+    }
+
+    [Fact]
+    public void Every_field_reaches_the_digest()
+    {
+        var atShrine = Engine.Apply(ShrineState(), new MoveCommand(Hero, Direction.E)).State;
+        var pending = atShrine.Pending!;
+        var hero = atShrine.Units[0];
+        GameState[] changed =
+        [
+            atShrine with
+            {
+                RunSeed = 8,
+                Rng = RunStreams.FromSeed(8) with { Shrine = RunStreams.FromSeed(8).Shrine.Skip(3) }
+            },
+            atShrine with { Map = atShrine.Map.With(new GridPos(2, 0), Tile.Wall) },
+            atShrine with { Units = [hero with { Id = new UnitId(2) }] },
+            atShrine with { Units = [hero with { Pos = new GridPos(0, 0) }] },
+            atShrine with { Units = [hero with { Faction = Faction.Enemy }] },
+            atShrine with { Units = [hero with { Boons = [3] }] },
+            atShrine with { Rng = atShrine.Rng with { Combat = atShrine.Rng.Combat.Skip(1) } },
+            atShrine with { Rng = atShrine.Rng with { Shrine = atShrine.Rng.Shrine.Skip(1) } },
+            atShrine with { Pending = null },
+            atShrine with { Pending = pending with { Id = new DecisionId(9) } },
+            atShrine with { Pending = pending with { Unit = new UnitId(9) } },
+            atShrine with
+            {
+                Pending = pending with { Options = [pending.Options[1], pending.Options[0], pending.Options[2]] }
+            },
+            atShrine with { Pending = pending with { Source = new GridPos(0, 0) } },
+            atShrine with { Tick = atShrine.Tick + 1 },
+            atShrine with { NextDecisionId = atShrine.NextDecisionId + 1 },
+        ];
+        var baseline = StateDigest.Of(atShrine);
+        for (var i = 0; i < changed.Length; i++)
+        {
+            Assert.True(baseline != StateDigest.Of(changed[i]), $"Change {i} did not reach the digest.");
+        }
     }
 }

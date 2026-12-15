@@ -258,12 +258,16 @@ public sealed class CanonicalReader
     private T ReadElement<T>(Func<CanonicalReader, T> readItem)
     {
         var depth = _frames.Count;
+        var start = _position;
         _frames.Add(new Frame(1));
         var item = readItem(this);
 
         if (_frames.Count != depth + 1 || _frames[depth].Next != 1)
             throw new InvalidOperationException("A collection element must read exactly one value, with ordinal 0.");
 
+        if (_position == start)
+            throw new CanonicalFormatException(start, "a collection element is empty.");
+        
         _frames.RemoveAt(depth);
         return item;
     }
