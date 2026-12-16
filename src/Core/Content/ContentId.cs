@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 
-namespace Crossing.Core;
+namespace Crossing.Core.Content;
 
 /// <summary>
 /// A stable content record id:

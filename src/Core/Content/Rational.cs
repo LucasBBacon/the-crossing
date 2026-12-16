@@ -1,6 +1,7 @@
 ﻿using System;
+using Crossing.Core.Canonical;
 
-namespace Crossing.Core;
+namespace Crossing.Core.Content;
 
 /// <summary>
 /// A rational in canonical form:
@@ -8,7 +9,7 @@ namespace Crossing.Core;
 /// Zero is <c>0/1</c>.
 /// Build one with <see cref="Of"/> or <see cref="TryParse"/>; both reject any other form.
 /// </summary>
-public readonly record struct Rational(long P, long Q)
+public readonly record struct Rational(long P, long Q) : ICanonical
 {
     /// <summary>
     /// Makes a rational, throwing <see cref="ArgumentException"/> unless <c>q &gt; 0</c> and <c>gcd(|p|, q) = 1</c>.
@@ -97,6 +98,19 @@ public readonly record struct Rational(long P, long Q)
         ? P.ToString(System.Globalization.CultureInfo.InvariantCulture)
         : P.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
           Q.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Writes a record of two <c>Int64</c> fields:
+    /// 0 is <see cref="P"/>, 1 is <see cref="Q"/>.
+    /// </summary>
+    public void WriteCanonical(CanonicalWriter w)
+    {
+        ArgumentNullException.ThrowIfNull(w);
+        w.BeginRecord(2);
+        w.Int64(0, P);
+        w.Int64(1, Q);
+        w.EndRecord();
+    }
 
     private static ulong Magnitude(long p) => p == long.MinValue
         ? (ulong)long.MaxValue + 1

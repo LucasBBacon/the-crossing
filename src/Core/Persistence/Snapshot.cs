@@ -67,16 +67,12 @@ public static class Snapshot
         ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(s.Rng);
         if (s.RunSeed >= RunSeed.Limit)
-        {
             throw new InvalidOperationException($"Cannot have a seed whose run seed {s.RunSeed} is not below 2^60.");
-        }
 
         var keys = RunStreams.FromSeed(s.RunSeed);
         if (s.Rng.Combat.Key != keys.Combat.Key || s.Rng.Shrine.Key != keys.Shrine.Key)
-        {
             throw new InvalidOperationException(
                 $"Cannot save a state whose stream keys are not derived from its run seed {s.RunSeed}.");
-        }
 
         return PersistenceJson.Write(new StateDto
         {
@@ -130,9 +126,7 @@ public static class Snapshot
         foreach (var u in PersistenceJson.Need(dto.Units, "units"))
         {
             if (u is null)
-            {
                 throw new SnapshotFormatException("Invalid save: a unit is null.");
-            }
 
             var unit = new Unit(
                 new UnitId(PersistenceJson.Need(u.Id, "unit id")),
@@ -155,15 +149,11 @@ public static class Snapshot
 
         var tick = PersistenceJson.Need(dto.Tick, "tick");
         if (tick < 0)
-        {
             throw new SnapshotFormatException($"Invalid save: tick {tick} is negative.");
-        }
 
         var nextDecisionId = PersistenceJson.Need(dto.NextDecisionId, "nextDecisionId");
         if (nextDecisionId < 1)
-        {
             throw new SnapshotFormatException($"Invalid save: nextDecisionId {nextDecisionId} is below 1.");
-        }
 
         PendingDecision? pending = null;
         if (dto.Pending is { } p)
@@ -176,49 +166,35 @@ public static class Snapshot
                 new GridPos(PersistenceJson.Need(p.X, "pending x"), PersistenceJson.Need(p.Y, "pending y")));
 
             if (pending.Id.Value < 1 || pending.Id.Value >= nextDecisionId)
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: pending decision id {pending.Id.Value} was never issued (nextDecisionId is {nextDecisionId}).");
-            }
 
             if (state.FindUnit(pending.Unit) is null)
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: pending decision names unknown unit {pending.Unit.Value}.");
-            }
 
             if (pending.Options.IsEmpty)
-            {
                 throw new SnapshotFormatException("Invalid save: pending decision has no options.");
-            }
 
             if (!map.InBounds(pending.Source))
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: pending decision source ({pending.Source.X}, {pending.Source.Y}) is outside the map.");
-            }
 
             // DecisionKind has one value, so ParseEnum above has already limited this to a shrine boon
             // Only a decision the rules can produce may be loaded, because answering it changes the source square and the unit
             if (map[pending.Source] != Tile.Shrine)
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: pending decision ({pending.Source.X}, {pending.Source.Y}) is not a shrine.");
-            }
 
             if (state.FindUnit(pending.Unit)!.Pos != pending.Source)
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: unit {pending.Unit.Value} is not standing on the pending decision's source.");
-            }
 
             NeedBoonIds(pending.Options, "pending options");
             if (pending.Options.Length != Engine.ShrineBoonChoices ||
                 pending.Options.Distinct().Count() != pending.Options.Length)
-            {
                 throw new SnapshotFormatException(
                     $"Invalid save: pending options must be {Engine.ShrineBoonChoices} different boons.");
-            }
         }
 
         return state with { Rng = rng, Pending = pending, Tick = tick, NextDecisionId = nextDecisionId };
@@ -402,16 +378,12 @@ internal static class PersistenceJson
     {
         using var doc = JsonDocument.Parse(json);
         if (doc.RootElement.ValueKind != JsonValueKind.Object)
-        {
             throw new SnapshotFormatException("Invalid save: the document is not a JSON object.");
-        }
 
         if (!doc.RootElement.TryGetProperty("version", out var version) ||
             version.ValueKind != JsonValueKind.Number ||
             !version.TryGetInt64(out var wide))
-        {
             throw new SnapshotFormatException("Invalid save: version is missing or not a whole number.");
-        }
 
         // a version too large for an int is still a newer version, not a damaged file
         var found = (int)Math.Clamp(wide, int.MinValue, int.MaxValue);
@@ -419,33 +391,8 @@ internal static class PersistenceJson
         if (found != Snapshot.CurrentVersion)
             throw new SnapshotVersionException(found);
 
-        RejectDuplicateProperties(doc.RootElement);
-    }
-
-    // The JSON reader keeps the last of two properties with the same name
-    // A save never repeats one, so a repeat means the file was altered and must not be half understood.
-    private static void RejectDuplicateProperties(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Object)
-        {
-            var seen = new List<string>();
-            foreach (var property in element.EnumerateObject())
-            {
-                if (seen.Contains(property.Name))
-                {
-                    throw new SnapshotFormatException($"Invalid save: property '{property.Name}' appears twice.");
-                }
-
-                seen.Add(property.Name);
-                RejectDuplicateProperties(property.Value);
-            }
-        }
-        else if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-            {
-                RejectDuplicateProperties(item);
-            }
-        }
+        // a save never repeats a property, aso a repeat means the file was altered (JsonStrict)
+        if (JsonStrict.FirstDuplicate(doc.RootElement, out var repeated) is not null)
+            throw new SnapshotFormatException($"Invalid save: property '{repeated}' appears twice.");
     }
 }

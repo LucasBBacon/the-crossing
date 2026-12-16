@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Crossing.Core;
+namespace Crossing.Core.Content;
 
 /// <summary>
 /// A content file failed to load or validate.

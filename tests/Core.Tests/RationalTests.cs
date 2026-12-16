@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using Crossing.Core.Content;
+using Xunit;
 
 namespace Crossing.Core.Tests;
 
