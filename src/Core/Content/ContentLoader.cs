@@ -79,7 +79,7 @@ internal static class ContentLoader
             var at = seen.BinarySearch(records[i].Id, StringComparer.Ordinal);
             if (at >= 0)
                 throw new ContentLoadException(fileName,
-                    ContentJson.Member(ContentJson.Item("$." + kind.ArrayName, i), "id"),
+                    ContentJson.Member(ContentJson.Item("$." + kind.ArrayName, i), kind.IdField),
                     $"id \"{records[i].Id}\" is used twice.");
 
             seen.Insert(~at, records[i].Id);
