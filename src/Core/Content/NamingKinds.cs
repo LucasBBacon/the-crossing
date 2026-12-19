@@ -212,13 +212,29 @@ public record NameListRecord(
     string Status,
     string Outcome,
     string OutcomeKind,
-    string? Note) : ContentRecord(File, Id)
+    string? Note) : ContentRecord(File, Id), IDisplayCanonical
 {
     /// <inheritdoc />
     public override void WriteCanonical(CanonicalWriter w)
     {
         w.BeginRecord(1);
         w.String(0, Id);
+        w.EndRecord();
+    }
+
+    /// <inheritdoc />
+    public void WriteDisplay(CanonicalWriter w)
+    {
+        w.BeginRecord(9);
+        w.String(0, Id);
+        w.Text(1, Doc);
+        w.Text(2, Name);
+        w.Text(3, Category);
+        w.Text(4, Status);
+        w.Text(5, Outcome);
+        w.Text(6, OutcomeKind);
+        w.Bool(7, Note is not null);
+        w.Text(8, Note ?? "");
         w.EndRecord();
     }
 }
@@ -233,13 +249,25 @@ public sealed record RetiredNameRecord(
     string Name,
     string Category,
     string Doc,
-    string Outcome) : ContentRecord(File, Id)
+    string Outcome) : ContentRecord(File, Id), IDisplayCanonical
 {
     /// <inheritdoc />
     public override void WriteCanonical(CanonicalWriter w)
     {
         w.BeginRecord(1);
         w.String(0, Id);
+        w.EndRecord();
+    }
+
+    /// <inheritdoc />
+    public void WriteDisplay(CanonicalWriter w)
+    {
+        w.BeginRecord(5);
+        w.String(0, Id);
+        w.Text(1, Name);
+        w.Text(2, Category);
+        w.Text(3, Doc);
+        w.Text(4, Outcome);
         w.EndRecord();
     }
 }
@@ -298,7 +326,7 @@ public sealed record StringEntry(
     string File,
     string Key,
     string Text,
-    StringField Field) : ContentRecord(File, Key)
+    StringField Field) : ContentRecord(File, Key), IDisplayCanonical
 {
     /// <inheritdoc/>
     public override void WriteCanonical(CanonicalWriter w)
@@ -306,6 +334,15 @@ public sealed record StringEntry(
         w.BeginRecord(2);
         w.String(0, Id);
         w.Enum(1, Field);
+        w.EndRecord();
+    }
+
+    /// <inheritdoc />
+    public void WriteDisplay(CanonicalWriter w)
+    {
+        w.BeginRecord(2);
+        w.String(0, Id);
+        w.Text(1, Text);
         w.EndRecord();
     }
 }
