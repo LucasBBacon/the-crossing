@@ -5,6 +5,10 @@ using Xunit;
 
 namespace Crossing.Core.Tests;
 
+/// <summary>
+/// The three content hashes (SV 4.6):
+/// independent of file order and line endings, split by field tag, and embedded in the build as <c>ContentHashes.g.cs</c>.
+/// </summary>
 public class ContentHashTests
 {
     private const string Regenerate = "run `dotnet run --project src/Sim -- content-hashes`";
@@ -143,13 +147,9 @@ public class ContentHashTests
         return ContentLoader.Load(files);
     }
 
-    private ContentFile[] ReadRepositoryContent()
-    {
-        var root = Path.Combine(RepoRoot.Find(), "content");
-        return Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
-            .Select(path =>
-                new ContentFile(Path.GetRelativePath(root, path).Replace('\\', '/'), File.ReadAllText(path)))
-            .OrderBy(f => f.Name, StringComparer.Ordinal)
-            .ToArray();
-    }
+    /// <summary>
+    /// The repository's <c>content/</c>, read exactly as the content-hashes command reads it.
+    /// </summary>
+    private static ContentFile[] ReadRepositoryContent() =>
+        ContentDirectory.Read(Path.Combine(RepoRoot.Find(), "content"));
 }
