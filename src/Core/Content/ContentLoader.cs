@@ -10,7 +10,7 @@ namespace Crossing.Core.Content;
 /// Files are taken in ordinal name order, each read by the one kind whose <see cref="ContentKind.FileName"/> it has;
 /// references are resolved after every file has loaded.
 /// </summary>
-internal static class ContentLoader
+public static class ContentLoader
 {
     /// <summary>
     /// Loads <paramref name="files"/> with <see cref="ContentKinds.All"/>.

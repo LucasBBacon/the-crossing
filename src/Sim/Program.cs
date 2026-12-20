@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Crossing.Core.Content;
 using Crossing.Sim.Tools;
 
 if (args is ["name-list"])
@@ -16,6 +17,23 @@ if (args is ["name-list"])
         utf8.GetBytes(NameListExporter.ToRetiredNamesJson(entries)));
     Console.WriteLine(
         $"Wrote {entries.Length} entries and {NameListExporter.Retired(entries).Length} retired names to content/naming.");
+    return 0;
+}
+
+if (args is ["content-hashes"])
+{
+    var root = FindRepoRoot();
+    var content = Path.Combine(root, "content");
+    var files = Directory.EnumerateFiles(content, "*.json", SearchOption.AllDirectories)
+        .Select(path => new ContentFile(Path.GetRelativePath(content, path).Replace('\\', '/'), File.ReadAllText(path)))
+        .OrderBy(f => f.Name, StringComparer.Ordinal)
+        .ToArray();
+    var hashes = ContentHashing.Compute(ContentLoader.Load(files));
+    var utf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
+    File.WriteAllBytes(Path.Combine("src", "Core", "Content", "ContentHashes.g.cs"),
+        utf8.GetBytes(ContentHashesWriter.Write(hashes)));
+    Console.WriteLine(
+        $"Wrote ContentHashes.g.cs: manifest {hashes.Manifest}, display: {hashes.Display}, genContent: {hashes.GenContent}.");
     return 0;
 }
 
