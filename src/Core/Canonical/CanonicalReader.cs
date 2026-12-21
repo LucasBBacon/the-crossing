@@ -13,6 +13,8 @@ namespace Crossing.Core.Canonical;
 /// </summary>
 public sealed class CanonicalReader
 {
+    private static readonly System.Text.UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
+
     private readonly ReadOnlyMemory<byte> _bytes;
     private readonly List<Frame> _frames = new();
     private int _position;
@@ -120,6 +122,31 @@ public sealed class CanonicalReader
     {
         Field(ordinal);
         return RawString();
+    }
+
+    /// <summary>
+    /// Reads display text written by <see cref="CanonicalWriter.Text"/>:
+    /// a <c>UInt32</c> byte length then UTF-8.
+    /// Bytes that are not valid UTF-8 throw <see cref="CanonicalFormatException"/>.
+    /// </summary>
+    public string ReadText(int ordinal)
+    {
+        Field(ordinal);
+        var at = _position;
+        var length = RawUInt32();
+        if (length > (uint)(_bytes.Length - _position))
+            throw new CanonicalFormatException(at,
+                $"text length {length} exceeds the {_bytes.Length - _position} bytes left.");
+
+        var span = Take((int)length);
+        try
+        {
+            return StrictUtf8.GetString(span);
+        }
+        catch (System.Text.DecoderFallbackException)
+        {
+            throw new CanonicalFormatException(at + 4, "test is not valid UTF-8.");
+        }
     }
 
     /// <summary>
@@ -267,7 +294,7 @@ public sealed class CanonicalReader
 
         if (_position == start)
             throw new CanonicalFormatException(start, "a collection element is empty.");
-        
+
         _frames.RemoveAt(depth);
         return item;
     }
@@ -337,7 +364,9 @@ public sealed class CanonicalReader
     }
 
     // every element takes at least one byte (the writer refuses empty elements), so a count
+
     // larger than the bytes left is malformed and is rejected before anything is allocated
+
     private int RawCount()
     {
         var at = _position;
