@@ -114,6 +114,7 @@ public sealed class RetiredNamesKind : ContentKind
 /// <summary>
 /// The greyed-reason registry, <c>naming/greyed_reasons.json</c>:
 /// records <c>{id, doc}</c>, both rules fields;
+/// <c>id</c> is a label (<see cref="NamingIds.Label"/>), written as the designs write it;
 /// <c>doc</c> is one strings-key part.
 /// Each reason's string is <c>&lt;doc&gt;.greyed.&lt;id&gt;</c> in <c>strings/en.json</c>
 /// (<c>V24.GreyedReasonKeys</c>).
@@ -138,7 +139,7 @@ public sealed class GreyedReasonKind : ContentKind
             var r = Need(file, at, rows[i]);
             result.Add(new GreyedReason(
                 file.Name,
-                Id(file, Member(at, "id"), r.Id).Value,
+                NamingIds.Label(file, Member(at, "id"), r.Id),
                 NamingIds.KeyPart(file, Member(at, "doc"), r.Doc)));
         }
 
@@ -391,6 +392,21 @@ internal static class NamingIds
             ? value
             : throw new ContentLoadException(file.Name, field,
                 $"\"{value}\" is not a strings key (<doc>.<registry>.<id>).");
+    }
+
+    /// <summary>
+    /// A code-facing label, such as a greyed-reason id (items 7.3: <c>NotInCombat</c>):
+    /// non-empty ASCII <c>[A-Za-z0-9_.:-]</c>, the label rule of SV 4.1 K-rule 3.
+    /// Content record ids keep the stricter lowercase rule (<see cref="ContentId"/>).
+    /// </summary>
+    public static string Label(ContentFile file, string field, string? s)
+    {
+        var value = RuleString(file, field, s);
+        return value
+            .Select(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or '.' or ':' or '-')
+            .Any(ok => !ok)
+            ? throw new ContentLoadException(file.Name, field, $"\"{value}\" is not a label ([A-Za-z0-9_.:-]).")
+            : value;
     }
 
     /// <summary>

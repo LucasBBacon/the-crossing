@@ -107,10 +107,12 @@ public class ContentHashTests
         var hashes = ContentHashing.Compute(ContentLoader.Load(ReadRepositoryContent()));
         var committed =
             File.ReadAllBytes(Path.Combine(RepoRoot.Find(), "src", "Core", "Content", "ContentHashes.g.cs"));
+        var committedText = new UTF8Encoding(false, throwOnInvalidBytes: true)
+            .GetString(committed)
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
 
         Assert.True(
-            ContentHashesWriter.Write(hashes) ==
-            new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(committed),
+            ContentHashesWriter.Write(hashes) == committedText,
             $"ContentHashes.g.cs is stale: {Regenerate}.");
     }
 
