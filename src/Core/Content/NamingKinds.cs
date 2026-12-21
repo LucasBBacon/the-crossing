@@ -1,4 +1,5 @@
-﻿using System.Collections.Immutable;
+﻿using System;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Serialization;
 using Crossing.Core.Canonical;
@@ -362,17 +363,16 @@ public sealed record StringEntry(
 internal static class NamingIds
 {
     /// <summary>
-    /// A name-list or retired-name id: non-empty ASCII with no control characters.
+    /// A name-list or retired-name id: non-empty ASCII with no control characters (emptiness is
+    /// already refused by <see cref="ContentJson.RuleString"/>).
     /// These ids carry the source's document names, so they do not use the content-id rule.
     /// </summary>
     public static string Id(ContentFile file, string field, string? s)
     {
         var value = RuleString(file, field, s);
-        if (value.Length == 0 || HasControl(value))
-        {
+        if (HasControl(value))
             throw new ContentLoadException(file.Name, field,
                 $"\"{value}\" is not a name-list id (non-empty, no control characters).");
-        }
 
         return value;
     }
@@ -402,11 +402,18 @@ internal static class NamingIds
     public static string Label(ContentFile file, string field, string? s)
     {
         var value = RuleString(file, field, s);
-        return value
+        if (value
             .Select(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or '.' or ':' or '-')
-            .Any(ok => !ok)
-            ? throw new ContentLoadException(file.Name, field, $"\"{value}\" is not a label ([A-Za-z0-9_.:-]).")
-            : value;
+            .Any(ok => !ok))
+        {
+            throw new ContentLoadException(file.Name, field, $"\"{value}\" is not a label ([A-Za-z0-9_.:-]).");
+        }
+
+        // A label becomes the last part of a strings key; an empty dot-part could never match one
+        if (value[0] == '.' || value[^1] == '.' || value.Contains("..", StringComparison.Ordinal))
+            throw new ContentLoadException(file.Name, field, $"\"{value}\" has a leading, trailing or doubled dot.");
+
+        return value;
     }
 
     /// <summary>

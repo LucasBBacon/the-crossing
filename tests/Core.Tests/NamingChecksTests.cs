@@ -162,7 +162,7 @@ public class NamingChecksTests
             Greyed("{\"id\": \"notincombat\", \"doc\": \"ITEMS\"}"),
             Strings(Str("ITEMS.greyed.notincombat", "Not in combat"))));
     }
-    
+
     // Greyed-reason ids are code-facing labels, written as the designs write them (items 7.3:
     // NotInCombat), so they follow the D-12 label rule [A-Za-z0-9_.:-], not the content-id rule
     [Fact]
@@ -180,8 +180,8 @@ public class NamingChecksTests
     [InlineData("Né")]
     public void A_greyed_reason_id_outside_the_label_rule_is_rejected(string id)
     {
-        var ex = Assert.Throws<ContentLoadException>(
-            () => ContentLoader.Load([Greyed($"{{\"id\": \"{id}\", \"doc\": \"ITEMS\"}}")]));
+        var ex = Assert.Throws<ContentLoadException>(() =>
+            ContentLoader.Load([Greyed($"{{\"id\": \"{id}\", \"doc\": \"ITEMS\"}}")]));
         Assert.Equal("naming/greyed_reasons.json", ex.File);
         Assert.Equal("$.reasons[0].id", ex.Field);
     }
@@ -213,11 +213,23 @@ public class NamingChecksTests
         Assert.Equal("$.reasons[0].doc", ex.Field);
     }
 
+    [Fact]
+    public void A_greyed_reason_id_may_use_label_punctuation()
+    {
+        Assert.Empty(Run(
+            new GreyedReasonKeysCheck(),
+            Greyed("{\"id\": \"Not.In:Combat-1\", \"doc\": \"ITEMS\"}"),
+            Strings(Str("ITEMS.greyed.Not.In:Combat-1", "Not in combat"))));
+    }
+
+    // "a+b" is ASCII outside the label set;
+    // the dotted cases would give a key with an empty part, which no strings entry could match, so they are named at the id itself
     [Theory]
-    [InlineData("a b")]
-    [InlineData("")]
-    [InlineData("IT.EMS")]
-    [InlineData("ITEMS/x")]
+    [InlineData("a+b")]
+    [InlineData("Not In Combat")]
+    [InlineData(".NotInCombat")]
+    [InlineData("NotInCombat.")]
+    [InlineData("Not..InCombat")]
     public void A_greyed_doc_that_is_not_one_key_part_is_rejected_at_doc(string doc)
     {
         var ex = Assert.Throws<ContentLoadException>(() =>

@@ -36,3 +36,7 @@ error.
 - References (a check's `deps[]`, `uses[]` and `proofRef`; a report's `arms[]`) are resolved after every file has
   loaded.
 - Every error names the file and the field as a JSON path, such as `registry/checks.json` at `$.checks[1].phase`.
+
+Every present rules string is non-empty: a blanked value is as missing as an absent one. A field with nothing to say is
+left out where the schema makes it optional; a required field that can mean "no change" (an arm's `configDelta`, for a
+baseline arm) writes `"none"` until its schema arrives with M1-06.
