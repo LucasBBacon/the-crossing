@@ -19,6 +19,9 @@ public static class StaticChecks
         new R1ExactEqualityCheck(),
         new R2RetiredReusedCheck(),
         new R6InternalByKeyCheck(),
-        new GreyedReasonKeysCheck()
+        new GreyedReasonKeysCheck(),
+        new StreamRowsCheck(),
+        new DomainDisjointCheck(),
+        new LabelCollisionCheck(),
     ];
 }

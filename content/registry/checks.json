@@ -38,7 +38,9 @@
       "owner": "the lead",
       "phase": "s",
       "deps": [],
-      "uses": ["V7.NameRegistry"],
+      "uses": [
+        "V7.NameRegistry"
+      ],
       "class": "build",
       "action": "fail the build",
       "wave": "M1",
@@ -49,7 +51,9 @@
       "owner": "the lead",
       "phase": "s",
       "deps": [],
-      "uses": ["V7.NameRegistry"],
+      "uses": [
+        "V7.NameRegistry"
+      ],
       "class": "build",
       "action": "fail the build",
       "wave": "M1",
@@ -60,7 +64,9 @@
       "owner": "the lead",
       "phase": "s",
       "deps": [],
-      "uses": ["V7.NameRegistry"],
+      "uses": [
+        "V7.NameRegistry"
+      ],
       "class": "build",
       "action": "fail the build",
       "wave": "M1",
@@ -71,7 +77,42 @@
       "owner": "the lead",
       "phase": "s",
       "deps": [],
-      "uses": ["V7.NameRegistry"],
+      "uses": [
+        "V7.NameRegistry"
+      ],
+      "class": "build",
+      "action": "fail the build",
+      "wave": "M1",
+      "ciTier": "pr"
+    },
+    {
+      "id": "V19.StreamRows",
+      "owner": "the lead",
+      "phase": "s",
+      "deps": [],
+      "uses": [],
+      "class": "build",
+      "action": "fail the build",
+      "wave": "M1",
+      "ciTier": "pr"
+    },
+    {
+      "id": "V19.DomainDisjoint",
+      "owner": "the lead",
+      "phase": "s",
+      "deps": [],
+      "uses": [],
+      "class": "build",
+      "action": "fail the build",
+      "wave": "M1",
+      "ciTier": "pr"
+    },
+    {
+      "id": "V19.LabelCollision",
+      "owner": "the lead",
+      "phase": "s",
+      "deps": [],
+      "uses": [],
       "class": "build",
       "action": "fail the build",
       "wave": "M1",

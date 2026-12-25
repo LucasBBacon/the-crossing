@@ -1,1 +1,986 @@
-{"streams": []}
+{
+  "streams": [
+    {
+      "path": "dungeon",
+      "alias": [],
+      "parent": null,
+      "label": "dungeon",
+      "indices": [],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "MAIN",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/route",
+      "alias": [],
+      "parent": "dungeon",
+      "label": "route",
+      "indices": [],
+      "class": "keyed",
+      "stage": "GS0.3",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [
+        "SV-8 keyed sorts; one-theme stub in M1"
+      ],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/route/themePerm/{themeId:}",
+      "alias": [],
+      "parent": "dungeon/route",
+      "label": "themePerm",
+      "indices": [
+        {
+          "name": "themeId",
+          "type": "labelId"
+        }
+      ],
+      "class": "keyed",
+      "stage": "GS0.3",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/route/bossOrder/{themeId:}/{floor}/{bossId:}",
+      "alias": [],
+      "parent": "dungeon/route",
+      "label": "bossOrder",
+      "indices": [
+        {
+          "name": "themeId",
+          "type": "labelId"
+        },
+        {
+          "name": "floor",
+          "type": "ulong"
+        },
+        {
+          "name": "bossId",
+          "type": "labelId"
+        }
+      ],
+      "class": "keyed",
+      "stage": "GS0.3",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/route/finalOrder/{bossId:}",
+      "alias": [],
+      "parent": "dungeon/route",
+      "label": "finalOrder",
+      "indices": [
+        {
+          "name": "bossId",
+          "type": "labelId"
+        }
+      ],
+      "class": "keyed",
+      "stage": "GS0.3",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/route/omen/{themeId:}",
+      "alias": [],
+      "parent": "dungeon/route",
+      "label": "omen",
+      "indices": [
+        {
+          "name": "themeId",
+          "type": "labelId"
+        }
+      ],
+      "class": "keyed",
+      "stage": "GS0.3",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M3"
+    },
+    {
+      "path": "loot",
+      "alias": [],
+      "parent": null,
+      "label": "loot",
+      "indices": [],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "MAIN",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/run",
+      "alias": [],
+      "parent": "loot",
+      "label": "run",
+      "indices": [],
+      "class": "vector",
+      "length": 3,
+      "stage": "GS0.4",
+      "readers": [],
+      "consumers": [
+        "Reprieve Phial pre-roll (CN-27)"
+      ],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "CN",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/shrine",
+      "alias": [],
+      "parent": "loot",
+      "label": "shrine",
+      "indices": [],
+      "class": "sequential-saved",
+      "stage": "play",
+      "readers": [],
+      "consumers": [
+        "M0 demo shrine boons"
+      ],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "MAIN",
+      "source": [
+        "M1-02 plan call 1"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "combat",
+      "alias": [],
+      "parent": null,
+      "label": "combat",
+      "indices": [],
+      "class": "sequential-saved",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "never",
+      "rules": [],
+      "keyType": "core",
+      "owner": "MAIN",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}",
+      "alias": [],
+      "parent": "dungeon",
+      "label": "floor",
+      "indices": [
+        {
+          "name": "N",
+          "type": "ulong"
+        }
+      ],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "RS",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks",
+      "alias": [],
+      "parent": "dungeon/floor/{N}",
+      "label": "checks",
+      "indices": [],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks/h:object/{objectId:}/{checkKind:}/{attemptIndex}/{die}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/checks",
+      "label": "h:object",
+      "indices": [
+        {
+          "name": "objectId",
+          "type": "labelId"
+        },
+        {
+          "name": "checkKind",
+          "type": "labelId"
+        },
+        {
+          "name": "attemptIndex",
+          "type": "ulong"
+        },
+        {
+          "name": "die",
+          "type": "ulong"
+        }
+      ],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks/h:save/{objectId:}/{unitId:}/{springIndex}/{die}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/checks",
+      "label": "h:save",
+      "indices": [
+        {
+          "name": "objectId",
+          "type": "labelId"
+        },
+        {
+          "name": "unitId",
+          "type": "labelId"
+        },
+        {
+          "name": "springIndex",
+          "type": "ulong"
+        },
+        {
+          "name": "die",
+          "type": "ulong"
+        }
+      ],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks/h:notice/{noticerId:}/{targetId:}/{noticeIndex}/{die}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/checks",
+      "label": "h:notice",
+      "indices": [
+        {
+          "name": "noticerId",
+          "type": "labelId"
+        },
+        {
+          "name": "targetId",
+          "type": "labelId"
+        },
+        {
+          "name": "noticeIndex",
+          "type": "ulong"
+        },
+        {
+          "name": "die",
+          "type": "ulong"
+        }
+      ],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "ENM",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks/h:steal/{unitId:}/{stealIndex}/{die}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/checks",
+      "label": "h:steal",
+      "indices": [
+        {
+          "name": "unitId",
+          "type": "labelId"
+        },
+        {
+          "name": "stealIndex",
+          "type": "ulong"
+        },
+        {
+          "name": "die",
+          "type": "ulong"
+        }
+      ],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "ENM",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/checks/h:lurkStealth/{groupId:}/{positionIndex}/{band:}/{die}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/checks",
+      "label": "h:lurkStealth",
+      "indices": [
+        {
+          "name": "groupId",
+          "type": "labelId"
+        },
+        {
+          "name": "positionIndex",
+          "type": "ulong"
+        },
+        {
+          "name": "band",
+          "type": "labelId"
+        },
+        {
+          "name": "die",
+          "type": "ulong"
+        }
+      ],
+      "class": "keyed",
+      "stage": "play",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M2"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}",
+      "alias": [],
+      "parent": "dungeon/floor/{N}",
+      "label": "attempt",
+      "indices": [
+        {
+          "name": "a",
+          "type": "ulong"
+        }
+      ],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "DH",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/layout",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "layout",
+      "indices": [],
+      "class": "leaf-formula",
+      "countFormula": "2+1+1+1+(2+sites)+3*maxNodes+2*maxEdges+3",
+      "stage": "GS2",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "FL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/dressing",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "dressing",
+      "indices": [],
+      "class": "display",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "display",
+      "owner": "FL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/terrain",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "terrain",
+      "indices": [],
+      "class": "leaf-formula",
+      "countFormula": "2+floor(3/10*maxFightSlots)+hzTagMax+maxNodes*(1+2*maxSockets)",
+      "stage": "GS5",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "ROOM",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/traps",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "traps",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "owed:TL",
+      "stage": "GS7",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/traps/retry1",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/traps",
+      "label": "retry1",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "owed:TL",
+      "stage": "GS7",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "stage",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "encounters",
+      "indices": [],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters/plan",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/encounters",
+      "label": "plan",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "1+2*floorCap+1",
+      "stage": "GS8",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters/place",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/encounters",
+      "label": "place",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "4*maxSlots",
+      "stage": "GS12",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters/retry1",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/encounters",
+      "label": "retry1",
+      "indices": [],
+      "class": "node",
+      "stage": null,
+      "readers": [],
+      "consumers": [],
+      "retryScope": "stage",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters/retry1/plan",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/encounters/retry1",
+      "label": "plan",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "1+2*floorCap+1",
+      "stage": "GS8",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "stage",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/encounters/retry1/place",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/encounters/retry1",
+      "label": "place",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "4*maxSlots",
+      "stage": "GS12",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "stage",
+      "rules": [],
+      "keyType": "core",
+      "owner": "EP",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/trapsResolve",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}",
+      "label": "trapsResolve",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "owed:TL",
+      "stage": "GS13",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "attempt",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "dungeon/floor/{N}/attempt/{a}/trapsResolve/retry1",
+      "alias": [],
+      "parent": "dungeon/floor/{N}/attempt/{a}/trapsResolve",
+      "label": "retry1",
+      "indices": [],
+      "class": "fixed-per-data",
+      "countFormula": "owed:TL",
+      "stage": "GS13",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "stage",
+      "rules": [],
+      "keyType": "core",
+      "owner": "TL",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/lootPlan/{N}",
+      "alias": [],
+      "parent": "loot",
+      "label": "lootPlan",
+      "indices": [
+        {
+          "name": "N",
+          "type": "ulong"
+        }
+      ],
+      "class": "node",
+      "stage": "GS10",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/lootPlan/{N}/bossCard/{entryIndex}",
+      "alias": [],
+      "parent": "loot/lootPlan/{N}",
+      "label": "bossCard",
+      "indices": [
+        {
+          "name": "entryIndex",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "4",
+      "stage": "GS10",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M2"
+    },
+    {
+      "path": "loot/floor/{N}",
+      "alias": [],
+      "parent": "loot",
+      "label": "floor",
+      "indices": [
+        {
+          "name": "N",
+          "type": "ulong"
+        }
+      ],
+      "class": "node",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/containers/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "containers",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/carried/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "carried",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/dhBlock/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "dhBlock",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/resistant/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "resistant",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "1",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3",
+        "IR"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/wandCharges/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "wandCharges",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "owed:IR",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/camp/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "camp",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    },
+    {
+      "path": "loot/floor/{N}/vendorPotions/{entry}",
+      "alias": [],
+      "parent": "loot/floor/{N}",
+      "label": "vendorPotions",
+      "indices": [
+        {
+          "name": "entry",
+          "type": "ulong"
+        }
+      ],
+      "class": "per-entry",
+      "countFormula": "9",
+      "cap": "owed:LE",
+      "stage": "GS11",
+      "readers": [],
+      "consumers": [],
+      "retryScope": "floorKey",
+      "rules": [],
+      "keyType": "core",
+      "owner": "LE",
+      "source": [
+        "SV 4.3"
+      ],
+      "wave": "M1"
+    }
+  ]
+}
