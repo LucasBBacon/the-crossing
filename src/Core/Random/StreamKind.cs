@@ -228,6 +228,23 @@ public class StreamKind : ContentKind
             : throw new ContentLoadException(file.Name, field, $"unknown Wave \"{text}\".");
     }
 
+    /// <summary>
+    /// The <c>class</c> token <paramref name="cls"/> is spelled as in <c>registry/streams.json</c>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="cls"/> is not a <see cref="CountClass"/> member.
+    /// </exception>
+    public static string ClassToken(CountClass cls)
+    {
+        foreach (var (token, value) in Classes)
+        {
+            if (value == cls)
+            {
+                return token;
+            }
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(cls), cls, "no class token.");
+    }
+
     private static T Token<T>(ContentFile file, string field, string? s, (string Token, T Value)[] table, string what)
     {
         var text = RuleString(file, field, s);

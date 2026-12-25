@@ -56,8 +56,8 @@ public sealed class StreamRowsCheck : IStaticCheck
             if (TakesCount(row.Class) is { } takes && takes != (row.Count is not null))
                 Fail("countFormula",
                     takes
-                        ? $"a {Token(row.Class)} row needs a countFormula."
-                        : $"a {Token(row.Class)} row takes no countFormula.");
+                        ? $"a {StreamKind.ClassToken(row.Class)} row needs a countFormula."
+                        : $"a {StreamKind.ClassToken(row.Class)} row takes no countFormula.");
 
             if (row is { Class: CountClass.Vector, Length: null })
                 Fail("length", "a vector row needs a length.");
@@ -119,20 +119,6 @@ public sealed class StreamRowsCheck : IStaticCheck
         CountClass.Node or CountClass.Vector or CountClass.Keyed or CountClass.SequentialSaved
             or CountClass.Display => false,
         _ => null,
-    };
-
-    private static string Token(CountClass cls) => cls switch
-    {
-        CountClass.Node => "node",
-        CountClass.Fixed => "fixed",
-        CountClass.FixedPerData => "fixed-per-data",
-        CountClass.LeafFormula => "leaf-formula",
-        CountClass.PerEntry => "per-entry",
-        CountClass.Vector => "vector",
-        CountClass.Keyed => "keyed",
-        CountClass.SequentialSaved => "sequential-saved",
-        CountClass.Display => "display",
-        _ => "sim",
     };
 
     // id of row's root, following parents, a parent cycle stops at row count
