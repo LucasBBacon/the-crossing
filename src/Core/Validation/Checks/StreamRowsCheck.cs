@@ -88,9 +88,7 @@ public sealed class StreamRowsCheck : IStaticCheck
     /// True if <paramref name="row"/> is a keyed-hash domain:
     /// a <c>keyed</c> row whose parent is a <c>keyed</c> node, such as <c>h:object</c> under <c>checks</c>.
     /// </summary>
-    internal static bool IsDomain(StreamRow row, ContentSet content) =>
-        row is { Class: CountClass.Keyed, Parent: { } parent } &&
-        content.Find<StreamRow>(parent) is { Class: CountClass.Keyed };
+    internal static bool IsDomain(StreamRow row, ContentSet content) => StreamRegistry.IsDomain(content, row);
 
     private static string ExpectedId(StreamRow row)
     {
