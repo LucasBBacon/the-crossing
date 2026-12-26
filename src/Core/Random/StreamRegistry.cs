@@ -43,7 +43,7 @@ public static class StreamRegistry
     /// <paramref name="rowId"/> names no stream row; the index count differs from the chain's; a numeric index has text,
     /// or a <c>labelId</c> index has none; or a <c>uint</c> index is above <see cref="uint.MaxValue"/>.
     /// </exception>
-    private static ulong KeyOf(ContentSet set,
+    public static ulong KeyOf(ContentSet set,
         string rowId,
         ulong runSeed,
         IReadOnlyList<StreamIndexValue> indices)

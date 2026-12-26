@@ -21,7 +21,7 @@ public sealed record RunStreams(DrawStream Combat, DrawStream Shrine)
     {
         RunSeed.Validate(runSeed, nameof(runSeed));
         return new RunStreams(
-            DrawStream.Open(KeyAlgebra.Derive(runSeed, "combat")),
-            DrawStream.Open(KeyAlgebra.Derive(KeyAlgebra.Derive(runSeed, "loot"), "shrine")));
+            Streams.Combat(runSeed).Open(),
+            Streams.Loot(runSeed).Shrine.Open());
     }
 }
