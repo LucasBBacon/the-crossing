@@ -5,6 +5,11 @@ using Xunit;
 
 namespace Crossing.Core.Tests;
 
+/// <summary>
+/// The generated stream handles (<c>StreamHandles.g.cs</c>):
+/// drift-tested against <c>registry/streams.json</c>, equal to <see cref="StreamRegistry.KeyOf"/> for every row,
+/// and to the SV 4.1 vectors (Review Focus 1, 2).
+/// </summary>
 public class StreamHandlesTests
 {
     private const string Regenerate = "run `dotnet run --project src/Sim -- stream-handles`";

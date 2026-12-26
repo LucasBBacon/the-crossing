@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -48,40 +47,12 @@ public sealed class ArithmeticAnalyzer : DiagnosticAnalyzer
                 out var allowedFile);
             start.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.ProjectDir",
                 out var projectDir);
-            var allowed = AllowedFile(allowedFile, projectDir);
+            var allowed = ProjectPath.Allowed(allowedFile, projectDir);
             start.RegisterSyntaxNodeAction(
                 c => AnalyzeUnchecked(c, allowed),
                 SyntaxKind.UncheckedExpression,
                 SyntaxKind.UncheckedStatement);
         });
-    }
-
-    private static AllowedPath? AllowedFile(string? property, string? projectDir)
-    {
-        if (string.IsNullOrWhiteSpace(property))
-        {
-            return null;
-        }
-
-        var relative = Normalize(property!.Trim());
-        while (relative.StartsWith("./", StringComparison.Ordinal))
-        {
-            relative = relative.Substring(2);
-        }
-
-        relative = relative.TrimStart('/');
-        if (relative.Length == 0)
-        {
-            return null;
-        }
-
-        if (string.IsNullOrWhiteSpace(projectDir))
-        {
-            return new AllowedPath("/" + relative, anchored: false);
-        }
-
-        var root = Normalize(projectDir!.Trim()).TrimEnd('/');
-        return new AllowedPath(root + "/" + relative, anchored: true);
     }
 
     private static void AnalyzeBinary(OperationAnalysisContext context)
@@ -135,9 +106,9 @@ public sealed class ArithmeticAnalyzer : DiagnosticAnalyzer
             method.Parameters[0].Type);
     }
 
-    private static void AnalyzeUnchecked(SyntaxNodeAnalysisContext context, AllowedPath? allowed)
+    private static void AnalyzeUnchecked(SyntaxNodeAnalysisContext context, ProjectPath? allowed)
     {
-        if (allowed is not null && allowed.Matches(Normalize(context.Node.SyntaxTree.FilePath)))
+        if (allowed is not null && allowed.Matches(context.Node.SyntaxTree.FilePath))
         {
             return;
         }
@@ -193,24 +164,5 @@ public sealed class ArithmeticAnalyzer : DiagnosticAnalyzer
         }
 
         return false;
-    }
-
-    private static string Normalize(string path) => path.Replace('\\', '/');
-
-    private sealed class AllowedPath
-    {
-        private readonly string _path;
-        private readonly bool _anchored;
-
-        internal AllowedPath(string path, bool anchored)
-        {
-            _path = path;
-            _anchored = anchored;
-        }
-
-        internal bool Matches(string normalizedFilePath) =>
-            _anchored
-                ? string.Equals(normalizedFilePath, _path, StringComparison.OrdinalIgnoreCase)
-                : normalizedFilePath.EndsWith(_path, StringComparison.Ordinal);
     }
 }
