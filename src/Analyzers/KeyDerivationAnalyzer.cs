@@ -45,13 +45,29 @@ public sealed class KeyDerivationAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(
                 c => Analyze(c, ((IMethodReferenceOperation)c.Operation).Method, allowed),
                 OperationKind.MethodReference);
+            start.RegisterOperationAction(
+                c => Report(c, IsDrawStream(c.Operation.Type) ? "new DrawStream" : null, allowed),
+                OperationKind.ObjectCreation);
+            start.RegisterOperationAction(
+                c => Report(c, IsDrawStream(c.Operation.Type) ? "default(DrawStream)" : null, allowed),
+                OperationKind.DefaultValue);
+            start.RegisterOperationAction(
+                c => Report(c, IsDrawStream(((IWithOperation)c.Operation).Operand.Type) ? "DrawStream with" : null,
+                    allowed),
+                OperationKind.With);
         });
     }
 
-    private static void Analyze(OperationAnalysisContext context, IMethodSymbol method,
-        IReadOnlyList<ProjectPath> allowed)
+    private static void Analyze(OperationAnalysisContext context,
+        IMethodSymbol method,
+        IReadOnlyList<ProjectPath> allowed) =>
+        Report(context, BannedMember(method), allowed);
+
+    private static bool IsDrawStream(ITypeSymbol? type) =>
+        type?.OriginalDefinition.ToDisplayString() == "Crossing.Core.DrawStream";
+
+    private static void Report(OperationAnalysisContext context, string? member, IReadOnlyList<ProjectPath> allowed)
     {
-        var member = BannedMember(method);
         if (member is null)
         {
             return;
@@ -77,6 +93,7 @@ public sealed class KeyDerivationAnalyzer : DiagnosticAnalyzer
         {
             ("Crossing.Core.KeyAlgebra", "Derive") => "KeyAlgebra.Derive",
             ("Crossing.Core.KeyAlgebra", "H") => "KeyAlgebra.H",
+            ("Crossing.Core.KeyAlgebra", "Absorb") => "KeyAlgebra.Absorb",
             ("Crossing.Core.DrawStream", "Open") => "DrawStream.Open",
             _ => null,
         };
