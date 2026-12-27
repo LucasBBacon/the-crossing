@@ -7,7 +7,7 @@ namespace Crossing.Core.Content;
 public static class ContentHashes
 {
     /// <summary><c>manifestHash</c>: every record's rules fields.</summary>
-    public const string Manifest = "359a717d42fbfd46a86d348259f55d44bcae4f3ba3a9c8509f4f7c59548a29f9";
+    public const string Manifest = "2615325e9db59b04ed0723f7a7a5e642ce1d63b4c71594aeb389713848695c2e";
 
     /// <summary><c>displayHash</c>: the display-tagged fields.</summary>
     public const string Display = "a4860e4302e29c61698762a1f5564d6093096a5622515bdac6fc5a8a46141ca7";

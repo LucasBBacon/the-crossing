@@ -77,11 +77,12 @@ Content is JSON under [`content/`](content/README.md), loaded by `src/Core/Conte
 `src/Core/Validation`. A bad reference, a missing field or duplicate id fails with the file nad the field named. The
 validators run as part of `dotnet test`.
 
-Two generated outputs are committed, and a test fails if either is stale:
+Three generated outputs are committed, and a test fails if any is stale:
 
 ```powershell
 dotnet run --project src/Sim -- name-list       # content/naming/name_list.json and retired_names.json, from the naming-pass appendix
 dotnet run --project src/Sim -- content-hashes  # src/Core/Content/ContentHashes.g.cs (manifestHash, displayHash, genContentHash)
+dotnet run --project src/Sim -- stream-handles  # src/Core/Random/StreamHandles.g.cs, the typed stream handles, from registry/streams.json
 ```
 
 run `name-list` after editing the appendix, and `content-hashes` after any changes under `content/`
