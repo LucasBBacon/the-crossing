@@ -24,9 +24,11 @@ public class StreamHandlesTests
     public void Commited_handles_match_the_registry()
     {
         var committed = File.ReadAllBytes(Path.Combine(RepoRoot.Find(), "src", "Core", "Random", "StreamHandles.g.cs"));
+        var committedText = new UTF8Encoding(false, throwOnInvalidBytes: true)
+            .GetString(committed)
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        Assert.True(StreamHandlesWriter.Write(Repository.Value) ==
-                    new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(committed),
+        Assert.True(StreamHandlesWriter.Write(Repository.Value) == committedText,
             $"StreamHandles.g.cs is stale: {Regenerate}");
     }
 
