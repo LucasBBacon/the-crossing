@@ -10,7 +10,7 @@ namespace Crossing.Core.Tests;
 /// adding a dummy child or consumer moves nothing else.
 /// Dummy rows live only in this fixture, never in <c>content/</c>.
 /// </summary>
-public class SteamIndependenceTests
+public class StreamIndependenceTests
 {
     private const string StreamsFile = "registry/streams.json";
     private const string LayoutId = "dungeon/floor/{N}/attempt/{a}/layout";
@@ -35,6 +35,9 @@ public class SteamIndependenceTests
 
         Assert.NotNull(checks);
         Assert.Equal(Phase.T, checks.Phase);
+        Assert.Equal("build", checks.Class);
+        Assert.Equal("pr", checks.CiTier);
+        Assert.Equal("M1", checks.Wave);
     }
 
     [Fact]

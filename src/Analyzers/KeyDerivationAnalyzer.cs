@@ -8,11 +8,18 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Crossing.Analyzers;
 
 /// <summary>
-/// DUN012 (DS1, SV 4.2): an invocation of, or method-group reference to, <c>Dungeon.Core.KeyAlgebra.Derive</c>,
-/// <c>Dungeon.Core.KeyAlgebra.H</c> or <c>Dungeon.Core.DrawStream.Open</c> in any file not named by the
-/// <c>DungeonKeyDerivationFiles</c> build property: <c>;</c>- (or <c>|</c>-) separated paths relative to the project folder, matched
-/// as the DUN011 file is. Matching is by symbol, so <c>using static</c> and aliases do not hide a call.
-/// <c>LabelId</c>, <c>Draw</c>, <c>Bound</c> and <c>Mix</c> stay allowed.
+/// DUN012 (DS1, SV 4.2):
+/// every way of opening a stream or deriving a key by hand, in any file not named by the
+/// <c>DungeonKeyDerivationFiles</c> build property (<c>;</c>- or <c>|</c>-separated paths relative to the project folder,
+/// matched as the DUN011 file is).
+/// Reported: an invocation of, or method-group reference to, <c>Dungeon.Core.KeyAlgebra.Derive</c>, <c>KeyAlgebra.H</c>,
+/// <c>KeyAlgebra.Absorb</c> or <c>Dungeon.Core.DrawStream.Open</c>;
+/// and a <c>new</c> (any constructor, target-typed or not), an explicit <c>default</c> or a <c>with</c> expression of a
+/// forgeable type: <c>DrawStream</c>, <c>Dungeon.Core.StreamHandle</c>, or a generated key struct (marked
+/// <c>[Dungeon.Core.StreamKey]</c>).
+/// Matching is by symbol, so <c>using static</c> and aliases do not hide a call. <c>LabelId</c>, <c>Draw</c>,
+/// <c>Bound</c> and <c>Mix</c> stay allowed; a stream's own <c>Next</c>, <c>NextBelow</c> and <c>Skip</c> advance a
+/// stream that was opened through a handle.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class KeyDerivationAnalyzer : DiagnosticAnalyzer
@@ -46,14 +53,19 @@ public sealed class KeyDerivationAnalyzer : DiagnosticAnalyzer
                 c => Analyze(c, ((IMethodReferenceOperation)c.Operation).Method, allowed),
                 OperationKind.MethodReference);
             start.RegisterOperationAction(
-                c => Report(c, IsDrawStream(c.Operation.Type) ? "new DrawStream" : null, allowed),
+                c => Report(c, Forgeable(c.Operation.Type) is { } name
+                    ? "new " + name
+                    : null, allowed),
                 OperationKind.ObjectCreation);
             start.RegisterOperationAction(
-                c => Report(c, IsDrawStream(c.Operation.Type) ? "default(DrawStream)" : null, allowed),
+                c => Report(c, Forgeable(c.Operation.Type) is { } name
+                    ? "default(" + name + ")"
+                    : null, allowed),
                 OperationKind.DefaultValue);
             start.RegisterOperationAction(
-                c => Report(c, IsDrawStream(((IWithOperation)c.Operation).Operand.Type) ? "DrawStream with" : null,
-                    allowed),
+                c => Report(c, Forgeable(((IWithOperation)c.Operation).Operand.Type) is { } name
+                    ? name + " with"
+                    : null, allowed),
                 OperationKind.With);
         });
     }
@@ -63,8 +75,33 @@ public sealed class KeyDerivationAnalyzer : DiagnosticAnalyzer
         IReadOnlyList<ProjectPath> allowed) =>
         Report(context, BannedMember(method), allowed);
 
-    private static bool IsDrawStream(ITypeSymbol? type) =>
-        type?.OriginalDefinition.ToDisplayString() == "Crossing.Core.DrawStream";
+    /// <summary>
+    /// The type's name when building it by hand would carry a key no handle derived:
+    /// <c>DrawStream</c>, <c>StreamHandle</c> or a <c>[StreamKey]</c> struct; otherwise null.
+    /// </summary>
+    /// <param name="type"></param>
+    /// <returns></returns>
+    private static string? Forgeable(ITypeSymbol? type)
+    {
+        if (type is null)
+        {
+            return null;
+        }
+
+        var name = type.OriginalDefinition.ToDisplayString();
+        if (name is "Crossing.Core.DrawStream" or "Crossing.Core.StreamHandle")
+        {
+            return type.Name;
+        }
+
+        if (Enumerable.Any(type.GetAttributes(), attribute =>
+                attribute.AttributeClass?.ToDisplayString() == "Crossing.Core.StreamKeyAttribute"))
+        {
+            return type.Name;
+        }
+
+        return null;
+    }
 
     private static void Report(OperationAnalysisContext context, string? member, IReadOnlyList<ProjectPath> allowed)
     {
