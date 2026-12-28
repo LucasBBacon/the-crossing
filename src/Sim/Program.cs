@@ -2,6 +2,9 @@
 using Crossing.Core.Content;
 using Crossing.Sim.Tools;
 
+// Commands: `name-list` exports the naming-pass appendix to content/naming);
+// `content-hashes` writes src/Core/Content/ContentHashes.g.cs from content/;
+// `stream-handles` writes src/Core/Random/StreamHandles.g.cs from content/registry/streams.json (M1-05).
 if (args is ["name-list"])
 {
     var root = FindRepoRoot();
@@ -34,9 +37,21 @@ if (args is ["content-hashes"])
     return 0;
 }
 
+if (args is ["stream-handles"])
+{
+    var root = FindRepoRoot();
+    var set = ContentLoader.Load(ContentDirectory.Read(Path.Combine(root, "content")));
+    var utf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
+    File.WriteAllBytes(Path.Combine(root, "src", "Core", "Random", "StreamHandles.g.cs"),
+        utf8.GetBytes(StreamHandlesWriter.Write(set)));
+    Console.WriteLine($"Wrote StreamHandles.g.cs from {set.All<Crossing.Core.StreamRow>().Length} stream rows.");
+    return 0;
+}
+
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"Unknown command: {string.Join(' ', args)}. Commands: name-list.");
+    Console.Error.WriteLine(
+        $"Unknown command: {string.Join(' ', args)}. Commands: name-list, content-hashes, stream-handles.");
     return 1;
 }
 

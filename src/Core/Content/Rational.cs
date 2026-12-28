@@ -99,13 +99,20 @@ public readonly record struct Rational(long P, long Q) : ICanonical
     }
 
     /// <summary>
-    /// Gives <c>"p/q"</c>, or <c>"p"</c> when q is 1.
+    /// The reduced sum. Throws <see cref="OverflowException"/> if an intermediate product leaves <c>Int64</c>.
     /// </summary>
-    public override string ToString() => Q == 1
-        ? P.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        : P.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
-          Q.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public Rational Add(Rational other) => Reduced(checked((P * other.Q) + (other.P * Q)), checked(Q * other.Q));
 
+    /// <summary>
+    /// The reduced product. Throws <see cref="OverflowException"/> if an intermediate product leaves <c>Int64</c>.
+    /// </summary>
+    public Rational Multiply(Rational other) => Reduced(checked(P * other.P), checked(Q * other.Q));
+
+    /// <summary>
+    /// The greatest integer not above this value.
+    /// </summary>
+    public long Floor() => IntMath.FloorDiv(P, Q);
+    
     /// <summary>
     /// Writes a record of two <c>Int64</c> fields:
     /// 0 is <see cref="P"/>, 1 is <see cref="Q"/>.
@@ -117,6 +124,21 @@ public readonly record struct Rational(long P, long Q) : ICanonical
         w.Int64(0, P);
         w.Int64(1, Q);
         w.EndRecord();
+    }
+
+    /// <summary>
+    /// Gives <c>"p/q"</c>, or <c>"p"</c> when q is 1.
+    /// </summary>
+    public override string ToString() => Q == 1
+        ? P.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : P.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
+          Q.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // p/q with q > 0 in lowest terms. The divisions are exact, so floor division gives the quotient
+    private static Rational Reduced(long p, long q)
+    {
+        var g = (long)Gcd(Magnitude(p), (ulong)q);
+        return new Rational(IntMath.FloorDiv(p, g), IntMath.FloorDiv(q, g));
     }
 
     private static ulong Magnitude(long p) => p == long.MinValue

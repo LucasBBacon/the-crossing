@@ -23,7 +23,7 @@ public static class KeyAlgebra
     /// <summary>
     /// The SplitMix64 finalizer.
     /// </summary>
-    private static ulong Mix(ulong z)
+    public static ulong Mix(ulong z)
     {
         unchecked
         {

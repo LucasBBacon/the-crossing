@@ -9,6 +9,8 @@
         <LangVersion>latest</LangVersion>
         <!-- DUN011 exemption until M1-02 repoints it to the key-algebra file. -->
         <CrossingWrappingArithmeticFile>Random/KeyAlgebra.cs</CrossingWrappingArithmeticFile>
+        <!-- DUN012: only the key algebra, the keyed sort, the reference derivation and the generated handles derive raw. -->
+        <DungeonKeyDerivationFiles>Random/KeyAlgebra.cs;Random/KeyedSort.cs;Random/StreamRegistry.cs;Random/StreamHandles.g.cs</DungeonKeyDerivationFiles>
     </PropertyGroup>
 
 </Project>

@@ -78,12 +78,18 @@ public class ContentHashTests
     }
 
     [Fact]
-    public void No_kind_is_read_by_generation_yet()
+    public void Exactly_the_stream_registry_is_read_by_generation()
     {
-        Assert.DoesNotContain(ContentKinds.All, k => k.ReadByGeneration);
+        Assert.Equal(["registry/streams.json"],
+            ContentKinds.All.Where(k => k.ReadByGeneration).Select(k => k.FileName));
 
-        Assert.Equal(ContentHashing.Compute(ContentLoader.Load([])).GenContent,
-            ContentHashing.Compute(ContentLoader.Load(ReadRepositoryContent())).GenContent);
+        Assert.Equal(
+            ContentHashing.Compute(Fixture()).GenContent,
+            ContentHashing.Compute(Fixture(owner: "RS")).GenContent);
+
+        Assert.NotEqual(
+            ContentHashing.Compute(ContentLoader.Load([Streams("MAIN")])).GenContent,
+            ContentHashing.Compute(ContentLoader.Load([Streams("RS")])).GenContent);
     }
 
     // --- Drift guards ---
@@ -172,6 +178,17 @@ public class ContentHashTests
 
         return ContentLoader.Load(files);
     }
+
+    /// <summary>
+    /// A one-row stream registry whose owner is <paramref name="owner"/>.
+    /// </summary>
+    private static ContentFile Streams(string owner) => new(
+        "registry/streams.json",
+        $$"""
+          {"streams": [{"path": "dungeon", "alias": [], "parent": null, "label": "dungeon", "indices": [], "class": "node",
+            "countFormula": "0", "stage": null, "readers": [], "consumers": [], "retryScope": "never", "rules": [],
+            "keyType": "core", "owner": "{{owner}}", "source": [], "wave": "M1"}]}
+          """);
 
     /// <summary>
     /// The repository's <c>content/</c>, read exactly as the content-hashes command reads it.
