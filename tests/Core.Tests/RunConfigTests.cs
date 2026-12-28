@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Immutable;
+using System.Reflection;
 using Crossing.Core.Canonical;
 using Xunit;
 
@@ -11,44 +12,90 @@ public class RunConfigTests
 {
     private static readonly RunConfig M1 = RunConfig.M1;
 
-    // One valid change per written field. V19t ConfigHashCoversRunConfig (b) and (c)
-    private static readonly (string Field, RunConfig Changed)[] OneChangePerField =
+    private static readonly RunConfig TwoDoors = M1 with { RouteTwoDoorsEnabled = true };
+    private static readonly RunConfig TwoFloors = M1 with { RouteFloorCount = 2 };
+
+    // V19t ConfigHashCoversRunConfig (b) and (c): for each written field, valid configs that differ in exactly
+    // that field. Set fields also get a same-size swap, so a serializer that kept only the count would fail
+    private static readonly (string Field, RunConfig Base, RunConfig Changed)[] OneChangePerField =
     [
-        (nameof(RunConfig.RouteFloorCount), M1 with { RouteFloorCount = 2 }),
-        (nameof(RunConfig.RouteTwoDoorsEnabled), M1 with { RouteTwoDoorsEnabled = true }),
-        (nameof(RunConfig.RouteLastHollowChoiceEnabled),
-            M1 with { RouteTwoDoorsEnabled = true, RouteLastHollowChoiceEnabled = true }),
-        (nameof(RunConfig.RouteDoorCamps), M1 with { RouteDoorCamps = [1] }),
-        (nameof(RunConfig.PacingTrimmedFloors), M1 with { PacingTrimmedFloors = [1] }),
-        (nameof(RunConfig.RecruitCompanionCap), M1 with { RecruitCompanionCap = 2 }),
-        (nameof(RunConfig.DifficultyTier), M1 with { DifficultyTier = 1 }),
-        (nameof(RunConfig.Boons), M1 with { Boons = ["boon.a"] }),
-        (nameof(RunConfig.NightmareTier), M1 with { NightmareTier = 1 }),
-        (nameof(RunConfig.RunModifierId), M1 with { RunModifierId = "oath.a" }),
+        (nameof(RunConfig.RouteFloorCount), M1, M1 with { RouteFloorCount = 2 }),
+        (nameof(RunConfig.RouteTwoDoorsEnabled), M1, TwoDoors),
+        (nameof(RunConfig.RouteLastHollowChoiceEnabled), TwoDoors,
+            TwoDoors with { RouteLastHollowChoiceEnabled = true }),
+        (nameof(RunConfig.RouteDoorCamps), M1, M1 with { RouteDoorCamps = [1] }),
+        (nameof(RunConfig.RouteDoorCamps), TwoFloors with { RouteDoorCamps = [1] },
+            TwoFloors with { RouteDoorCamps = [2] }),
+        (nameof(RunConfig.PacingTrimmedFloors), M1, M1 with { PacingTrimmedFloors = [1] }),
+        (nameof(RunConfig.PacingTrimmedFloors), TwoFloors with { PacingTrimmedFloors = [1] },
+            TwoFloors with { PacingTrimmedFloors = [2] }),
+        (nameof(RunConfig.RecruitCompanionCap), M1, M1 with { RecruitCompanionCap = 2 }),
+        (nameof(RunConfig.DifficultyTier), M1, M1 with { DifficultyTier = 1 }),
+        (nameof(RunConfig.Boons), M1, M1 with { Boons = ["boon.a"] }),
+        (nameof(RunConfig.Boons), M1 with { Boons = ["boon.a"] }, M1 with { Boons = ["boon.b"] }),
+        (nameof(RunConfig.NightmareTier), M1, M1 with { NightmareTier = 1 }),
+        (nameof(RunConfig.RunModifierId), M1, M1 with { RunModifierId = "oath.a" }),
     ];
 
-    private static string[] DeclaredProperties() =>
-        typeof(RunConfig)
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Select(p => p.Name)
-            .Where(n => n != nameof(RunConfig.ConfigHash))
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+    private static object? ValueOf(RunConfig c, string property) =>
+        typeof(RunConfig).GetProperty(property)!.GetValue(c);
 
-    // V19t ConfigHashCoversRunConfig (a): every field of the snapshot type is written by the serializer
+    // ImmutableArray compares by reference; compare elements instead
+    private static bool SameValue(object? a, object? b) => (a, b) switch
+    {
+        (ImmutableArray<int> x, ImmutableArray<int> y) => x.SequenceEqual(y),
+        (ImmutableArray<string> x, ImmutableArray<string> y) => x.SequenceEqual(y, StringComparer.Ordinal),
+        _ => Equals(a, b),
+    };
+
+    // V19t ConfigHashCoversRunConfig (a): every member of the snapshot type is written by the serializer
+    // Every instance field must be the backing field of a written property;
+    // no non-public instance property may hold state;
+    // type has no base record;
+    // public properties are exactly written ones
     [Fact]
     public void ConfigHashCoversRunConfig_every_field_is_written()
     {
-        Assert.Equal(DeclaredProperties(), RunConfig.WrittenFields.OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        const BindingFlags Instance = BindingFlags.Public |
+                                      BindingFlags.NonPublic |
+                                      BindingFlags.Instance |
+                                      BindingFlags.DeclaredOnly;
+        var written = RunConfig.WrittenFields.OrderBy(n => n, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(typeof(object), typeof(RunConfig).BaseType);
+        Assert.Equal(
+            written,
+            typeof(RunConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Select(p => p.Name)
+                .Where(n => n != nameof(RunConfig.ConfigHash))
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray());
+        Assert.Equal(
+            written.Select(n => $"<{n}>k__BackingField").OrderBy(n => n, StringComparer.Ordinal).ToArray(),
+            typeof(RunConfig).GetFields(Instance).Select(f => f.Name).OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray());
+        Assert.Equal(
+            ["EqualityContract"],
+            typeof(RunConfig).GetProperties(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Select(p => p.Name)
+                .ToArray());
     }
 
-    // V19t ConfigHashCoversRunConfig (b): changing each field changes configHash
+    // V19t ConfigHashCoversRunConfig (b): changing each field, and only that field, changes configHash.
     [Fact]
     public void ConfigHashCoversRunConfig_changing_each_field_changes_the_hash()
     {
-        foreach (var (field, changed) in OneChangePerField)
+        foreach (var (field, @base, changed) in OneChangePerField)
         {
-            Assert.True(RunConfig.Validate(changed).ConfigHash != M1.ConfigHash,
+            foreach (var other in RunConfig.WrittenFields)
+            {
+                var same = SameValue(ValueOf(@base, other), ValueOf(changed, other));
+                Assert.True(other == field ? !same : same,
+                    $"The {field} row must differ in {field} and nothing else; {other} breaks that.");
+            }
+
+            Assert.True(
+                RunConfig.Validate(@base).ConfigHash != RunConfig.Validate(changed).ConfigHash,
                 $"Changing {field} did not change configHash.");
         }
     }
@@ -59,7 +106,28 @@ public class RunConfigTests
     {
         Assert.Equal(
             RunConfig.WrittenFields.OrderBy(n => n, StringComparer.Ordinal).ToArray(),
-            OneChangePerField.Select(c => c.Field).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            OneChangePerField.Select(c => c.Field)
+                .Distinct()
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray());
+    }
+
+    [Fact]
+    public void Swapping_one_unlock_for_another_changes_the_hash() =>
+        Assert.NotEqual(new UnlockSnapshot(["unlock.a"]).UnlockHash, new UnlockSnapshot(["unlock.b"]).UnlockHash);
+
+    // Sets are canonical in memory too, so two runs with equal keys hold them in the same order (B2).
+    [Fact]
+    public void Validate_puts_sets_in_canonical_order()
+    {
+        var c = RunConfig.Validate((M1 with { RouteFloorCount = 3 }) with
+        {
+            Boons = ["boon.b", "boon.a"], RouteDoorCamps = [3, 1], PacingTrimmedFloors = [2, 1],
+        });
+        Assert.Equal(new[] { "boon.a", "boon.b" }, c.Boons);
+        Assert.Equal(new[] { 1, 3 }, c.RouteDoorCamps);
+        Assert.Equal(new[] { 1, 2 }, c.PacingTrimmedFloors);
+        Assert.Equal(new[] { "a.x", "b.x" }, UnlockSnapshot.Validate(new UnlockSnapshot(["b.x", "a.x"])).Ids);
     }
 
     // V22t (m) RunModifierIdInConfigHash (HL-14, HL-22)

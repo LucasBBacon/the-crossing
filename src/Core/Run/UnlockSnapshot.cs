@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Immutable;
+using System.Linq;
 using Crossing.Core.Canonical;
 
 namespace Crossing.Core;
@@ -22,13 +23,14 @@ public sealed record UnlockSnapshot(ImmutableArray<string> Ids) : ICanonical
     public Digest UnlockHash => Digest.Of(Validate(this));
 
     /// <summary>
-    /// Returns <paramref name="u"/> if its ids are distinct content ids; otherwise throws.
+    /// Returns <paramref name="u"/>, its ids in ordinal order, if they are distinct content ids; otherwise throws.
     /// </summary>
     public static UnlockSnapshot Validate(UnlockSnapshot u)
     {
         ArgumentNullException.ThrowIfNull(u);
         RunConfig.RequireIdSet(u.Ids, nameof(Ids));
-        return u;
+        var sorted = RunConfig.SortedIds(u.Ids);
+        return sorted.SequenceEqual(u.Ids, StringComparer.Ordinal) ? u : new UnlockSnapshot(sorted);
     }
 
     /// <inheritdoc />
