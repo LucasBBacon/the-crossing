@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Crossing.Core.Effects;
 using Crossing.Core.Validation;
 
 namespace Crossing.Core.Content;
@@ -61,6 +62,7 @@ public static class ContentKinds
     /// </summary>
     public static ImmutableArray<ContentKind> All { get; } =
     [
+        new EffectsKind(),
         new GreyedReasonKind(),
         new NameListKind(),
         new RetiredNamesKind(),
