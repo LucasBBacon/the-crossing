@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crossing.Core.Canonical;
+using Crossing.Core.Content;
+using Crossing.Core.Effects;
 
 namespace Crossing.Core;
 
@@ -51,11 +53,12 @@ public static class Snapshot
 {
     /// <summary>
     /// The only version this build reads and writes, shared with <see cref="CommandLog"/>.
-    /// Version 3 (M1-06) adds the reproducibility-key header and the run configuration and unlock snapshots;
+    /// Version 4 (M1-07) adds the active effects and the next effect seq;
+    /// Version 3 (M1-06) added the reproducibility-key header and the run configuration and unlock snapshots;
     /// Version 2 (M1-02) stores the run seed and stream counters;
     /// Version 1 held PCG32 states.
     /// </summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>
     /// Writes <paramref name="s"/>.
@@ -115,6 +118,14 @@ public static class Snapshot
                 },
             Tick = s.Tick,
             NextDecisionId = s.NextDecisionId,
+            Effects = s.Effects.Select(e => new EffectDto
+            {
+                Seq = e.Seq,
+                Effect = e.EffectId,
+                Holder = e.Holder.Value,
+                Source = e.Source.Unit?.Value,
+            }).ToArray(),
+            NextEffectSeq = s.NextEffectSeq,
         });
     }
 
@@ -124,6 +135,8 @@ public static class Snapshot
     /// <see cref="CurrentVersion"/> and <see cref="SnapshotFormatException"/> for anything
     /// else that is wrong, including a run seed of 2^60 or more, it never returns a partly loaded state.
     /// Stream keys are re-derived from the run seed, so only the counters come from the file.
+    /// Active effects must be sorted by seq, with positive, distinct seqs below <c>nextEffectSeq</c>,
+    /// content ids, and holder and source units that are in the state.
     /// </summary>
     public static GameState Load(string json) => PersistenceJson.Read<StateDto, GameState>(json, FromDto);
 
@@ -228,7 +241,61 @@ public static class Snapshot
                     $"Invalid save: pending options must be {Engine.ShrineBoonChoices} different boons.");
         }
 
-        return state with { Rng = rng, Pending = pending, Tick = tick, NextDecisionId = nextDecisionId };
+        var nextEffectSeq = PersistenceJson.Need(dto.NextEffectSeq, "nextEffectSeq");
+        if (nextEffectSeq < 1)
+            throw new SnapshotFormatException($"Invalid save: nextEffectSeq {nextEffectSeq} is below 1.");
+
+        var effects = ReadEffects(PersistenceJson.Need(dto.Effects, "effects"), state, nextEffectSeq);
+
+        return state with
+        {
+            Effects = effects,
+            NextEffectSeq = nextEffectSeq,
+            Rng = rng,
+            Pending = pending,
+            Tick = tick,
+            NextDecisionId = nextDecisionId
+        };
+    }
+
+    /// <summary>
+    /// The active effects, checked against the rules: Apply hands out seqs in order and never reuses one.
+    /// </summary>
+    private static ImmutableArray<EffectInstance> ReadEffects(EffectDto?[] dtos, GameState state, long nextEffectSeq)
+    {
+        var effects = ImmutableArray.CreateBuilder<EffectInstance>(dtos.Length);
+
+        foreach (var e in dtos)
+        {
+            if (e is null)
+                throw new SnapshotFormatException("Invalid save: an effect is null.");
+
+            var seq = PersistenceJson.Need(e.Seq, "effect seq");
+            var id = PersistenceJson.Need(e.Effect, "effect id");
+            var holder = new UnitId(PersistenceJson.Need(e.Holder, "effect holder"));
+            var source = new EffectSource(e.Source is { } unit ? new UnitId(unit) : null);
+            if (seq < 1 || seq >= nextEffectSeq)
+                throw new SnapshotFormatException(
+                    $"Invalid save: effect seq {seq} was never used (nextEffectSeq is {nextEffectSeq}).");
+
+            if (effects.Count > 0 && effects[^1].Seq >= seq)
+                throw new SnapshotFormatException(effects[^1].Seq == seq
+                    ? $"Invalid save: tow effects have seq {seq}."
+                    : $"Invalid save: effect seq {seq} follows seq {effects[^1].Seq}; effects are sorted by seq.");
+
+            if (!ContentId.IsValid(id))
+                throw new SnapshotFormatException($"Invalid save: effect {seq} id '{id}' is not a content id.");
+
+            if (state.FindUnit(holder) is null)
+                throw new SnapshotFormatException($"Invalid save: effect {seq} is held by unknown unit {holder.Value}");
+
+            if (source.Unit is { } from && state.FindUnit(from) is null)
+                throw new SnapshotFormatException($"Invalid save: effect {seq} comes from unknown unit  {from.Value}");
+
+            effects.Add(new EffectInstance(seq, id, holder, source));
+        }
+
+        return effects.MoveToImmutable();
     }
 
     private static ulong NeedCounter(ulong? value, string name)
@@ -294,7 +361,7 @@ public static class Snapshot
         [JsonPropertyName("rng"), JsonPropertyOrder(11)]
         public RngStreamsDto? Rng { get; set; }
 
-        // required: Save always writes it (as null when nothing is pending), so its absence means a damaged file
+        // Required: Save always writes it (as null when nothing is pending), so its absence means a damaged file.
         [JsonPropertyName("pending"), JsonPropertyOrder(12), JsonRequired]
         public PendingDto? Pending { get; set; }
 
@@ -303,6 +370,12 @@ public static class Snapshot
 
         [JsonPropertyName("nextDecisionId"), JsonPropertyOrder(14)]
         public int? NextDecisionId { get; set; }
+
+        [JsonPropertyName("effects"), JsonPropertyOrder(15)]
+        public EffectDto?[]? Effects { get; set; }
+
+        [JsonPropertyName("nextEffectSeq"), JsonPropertyOrder(16)]
+        public long? NextEffectSeq { get; set; }
 
         public SaveHeader ToHeader() => new(
             PersistenceJson.Need(Version, "version"),
@@ -314,9 +387,7 @@ public static class Snapshot
             PersistenceJson.Need(RunSeed, "runSeed"));
     }
 
-    /// <summary>
-    /// The run configuration snapshot (RS 11.1, SV-12); sets are written sorted.
-    /// </summary>
+    /// <summary>The run configuration snapshot (RS 11.1, SV-12); sets are written sorted.</summary>
     private sealed class ConfigDto
     {
         [JsonPropertyName("routeFloorCount"), JsonPropertyOrder(0)]
@@ -404,6 +475,9 @@ public static class Snapshot
         public int[]? Boons { get; set; }
     }
 
+    /// <summary>
+    /// The stream counters (the next draw index of each stream); keys are not stored.
+    /// </summary>
     private sealed class RngStreamsDto
     {
         [JsonPropertyName("combat"), JsonPropertyOrder(0)]
@@ -413,13 +487,21 @@ public static class Snapshot
         public ulong? Shrine { get; set; }
     }
 
-    private sealed class RngDto
+    /// <summary>An active effect; <c>source</c> is the source unit's id, or null for the environment.</summary>
+    private sealed class EffectDto
     {
-        [JsonPropertyName("state"), JsonPropertyOrder(0)]
-        public ulong? State { get; set; }
+        [JsonPropertyName("seq"), JsonPropertyOrder(0)]
+        public long? Seq { get; set; }
 
-        [JsonPropertyName("inc"), JsonPropertyOrder(1)]
-        public ulong? Inc { get; set; }
+        [JsonPropertyName("effect"), JsonPropertyOrder(1)]
+        public string? Effect { get; set; }
+
+        [JsonPropertyName("holder"), JsonPropertyOrder(2)]
+        public int? Holder { get; set; }
+
+        // Required: Save always writes it (as null for the environment).
+        [JsonPropertyName("source"), JsonPropertyOrder(3), JsonRequired]
+        public int? Source { get; set; }
     }
 
     private sealed class PendingDto
@@ -487,6 +569,8 @@ internal static class PersistenceJson
         try
         {
             CheckVersion(json);
+            Console.WriteLine("json " + json);
+            Console.WriteLine("json length " + json.Length);
             var dto = JsonSerializer.Deserialize<TDto>(json, Options) ??
                       throw new SnapshotFormatException("Invalid save: the document is null.");
             return build(dto);

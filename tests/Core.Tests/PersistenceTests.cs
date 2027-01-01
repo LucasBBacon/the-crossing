@@ -1,10 +1,9 @@
 ﻿using System.Collections.Immutable;
 using System.Globalization;
 using Xunit;
+using static Crossing.Core.Tests.Fixtures;
 
 namespace Crossing.Core.Tests;
-
-using static Fixtures;
 
 public class PersistenceTests
 {
@@ -18,14 +17,16 @@ public class PersistenceTests
         + "\"rng\":{\"generation\":{\"state\":8301130017339275205,\"inc\":3},\"combat\":{\"state\":2582658391323309601,\"inc\":5},"
         + "\"loot\":{\"state\":15310930839016895613,\"inc\":7}},\"pending\":null,\"tick\":0,\"nextDecisionId\":1}";
 
-    /// <summary>The command log of <see cref="Script"/> under seed 7 as M0 (save version 1) wrote it.</summary>
+    /// <summary>
+    /// The command log of <see cref="Script"/> under seed 7 as M0 (save version 1) wrote it.
+    /// </summary>
     private const string M0LogV1 =
         "{\"version\":1,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1,\"dir\":\"E\"},"
         + "{\"type\":\"answer\",\"decision\":1,\"option\":1},{\"type\":\"move\",\"unit\":1,\"dir\":\"E\"}]}";
 
-    private static readonly Command[] Script =
+    static readonly Command[] Script =
     [
-        new MoveCommand(Hero, Direction.E),
+        new MoveCommand(Hero, Direction.E), // onto the shrine
         new AnswerDecisionCommand(new DecisionId(1), 1),
         new MoveCommand(Hero, Direction.E)
     ];
@@ -33,7 +34,7 @@ public class PersistenceTests
     [Fact]
     public void Snapshot_round_trips_including_pending_decision()
     {
-        var s = Engine.Apply(State(), Script[0]).State;
+        var s = Engine.Apply(State(), Script[0]).State; // decision pending
         var loaded = Snapshot.Load(Snapshot.Save(s));
         Assert.Equal(Snapshot.Save(s), Snapshot.Save(loaded));
         Assert.Equal(s.Pending!.Options.AsEnumerable(), loaded.Pending!.Options);
@@ -50,9 +51,8 @@ public class PersistenceTests
     }
 
     [Fact]
-    public void Replay_is_deterministic() => Assert.Equal(
-        Snapshot.Save(Replay.Run(State(), Script)),
-        Snapshot.Save(Replay.Run(State(), Script)));
+    public void Replay_is_deterministic() =>
+        Assert.Equal(Snapshot.Save(Replay.Run(State(), Script)), Snapshot.Save(Replay.Run(State(), Script)));
 
     [Fact]
     public void Command_log_round_trips()
@@ -66,10 +66,10 @@ public class PersistenceTests
     [Fact]
     public void Replay_reports_the_rejected_command()
     {
-        var ex = Assert.Throws<ReplayException>(() => Replay.Run(State(), [
-            new MoveCommand(Hero, Direction.E),
-            new MoveCommand(Hero, Direction.E)
-        ]));
+        var ex = Assert.Throws<ReplayException>(() => Replay.Run(State(), new Command[]
+        {
+            new MoveCommand(Hero, Direction.E), new MoveCommand(Hero, Direction.E)
+        }));
         Assert.Equal(1, ex.CommandIndex);
         Assert.Equal(CommandError.DecisionPending, ex.Error);
     }
@@ -78,17 +78,17 @@ public class PersistenceTests
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("{}")]
-    [InlineData("{\"version\":3}")]
+    [InlineData("{\"version\":4}")]
     public void Load_rejects_malformed_input(string json) =>
         Assert.Throws<SnapshotFormatException>(() => Snapshot.Load(json));
 
     [Fact]
     public void Load_rejects_newer_version()
     {
-        var json = Snapshot.Save(State()).Replace("\"version\":3", "\"version\":4");
+        var json = Snapshot.Save(State()).Replace("\"version\":4", "\"version\":5");
         var ex = Assert.Throws<SnapshotVersionException>(() => Snapshot.Load(json));
-        Assert.Equal(4, ex.Found);
-        Assert.Contains("this build reads up to version 3", ex.Message);
+        Assert.Equal(5, ex.Found);
+        Assert.Contains("this build reads up to version 4", ex.Message);
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public class PersistenceTests
     {
         var snapshot = Assert.Throws<SnapshotVersionException>(() => Snapshot.Load(M0SnapshotV1));
         Assert.Equal(1, snapshot.Found);
-        Assert.Contains("this build no longer reads it (it reads version 3)", snapshot.Message);
+        Assert.Contains("this build no longer reads it (it reads version 4)", snapshot.Message);
         Assert.Equal(1, Assert.Throws<SnapshotVersionException>(() => CommandLog.Load(M0LogV1)).Found);
     }
 
@@ -120,11 +120,11 @@ public class PersistenceTests
         Assert.Throws<SnapshotFormatException>(() =>
             Snapshot.Load(good.Replace("\"runSeed\":7,", "\"runSeed\":1152921504606846976,")));
         Assert.Throws<SnapshotFormatException>(() =>
-            CommandLog.Load("{\"version\":3,\"seed\":1152921504606846976,\"commands\":[]}"));
+            CommandLog.Load("{\"version\":4,\"seed\":1152921504606846976,\"commands\":[]}"));
     }
 
     /// <summary>
-    /// Saves hold the run seed and the counters; keys are re-derived on load (plan call 3).
+    /// Saves hold the run seed and the counters; keys are re-derived on load.
     /// </summary>
     [Fact]
     public void Stream_counters_survive_a_save_after_a_shrine_step()
@@ -146,29 +146,31 @@ public class PersistenceTests
         Assert.Throws<SnapshotFormatException>(() => Snapshot.Load(json));
     }
 
+    // Beyond the brief: the format contract and the corrupt-save edge cases.
+
     [Fact]
     public void Save_is_single_line_json_with_version_first_and_plain_map_rows()
     {
         var json = Snapshot.Save(State());
-        Assert.StartsWith("{\"version\":3", json);
+        Assert.StartsWith("{\"version\":4,", json);
         Assert.DoesNotContain('\n', json);
         Assert.Contains("\"map\":[\".*.\"]", json);
-        Assert.StartsWith("{\"version\":3,\"seed\":7", new CommandLog(7, [.. Script]).Save());
+        Assert.StartsWith("{\"version\":4,\"seed\":7,", new CommandLog(7, [.. Script]).Save());
     }
 
     [Fact]
     public void Newer_version_is_reported_before_content_is_validated() =>
-        Assert.Equal(4,
-            Assert.Throws<SnapshotVersionException>(() => Snapshot.Load("{\"version\":4,\"map\":42}")).Found);
+        Assert.Equal(5,
+            Assert.Throws<SnapshotVersionException>(() => Snapshot.Load("{\"version\":5,\"map\":42}")).Found);
 
     [Fact]
-    public void Numbers_do_not_depends_on_the_current_culture()
+    public void Numbers_do_not_depend_on_the_current_culture()
     {
         var expected = Snapshot.Save(Replay.Run(State(), Script));
         var before = CultureInfo.CurrentCulture;
         try
         {
-            CultureInfo.CurrentCulture = new CultureInfo("ar-Sa");
+            CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
             Assert.Equal(expected, Snapshot.Save(Snapshot.Load(expected)));
         }
         finally
@@ -182,7 +184,7 @@ public class PersistenceTests
     [InlineData("[]")]
     [InlineData("{\"version\":\"2\"}")]
     [InlineData("{\"version\":1.5}")]
-    [InlineData("{\"map\":[]")]
+    [InlineData("{\"map\":[]}")]
     public void Load_rejects_bad_documents_and_versions(string json) =>
         Assert.Throws<SnapshotFormatException>(() => Snapshot.Load(json));
 
@@ -228,10 +230,10 @@ public class PersistenceTests
         var p = s.Pending!;
         var bad = new[]
         {
-            s with { Pending = p with { Unit = new UnitId(99) } },
-            s with { Pending = p with { Source = new GridPos(9, 9) } },
-            s with { Pending = p with { Options = [] } },
-            s with { Pending = p with { Id = new DecisionId(5) } },
+            s with { Pending = p with { Unit = new UnitId(99) } }, // unknown unit
+            s with { Pending = p with { Source = new GridPos(9, 9) } }, // off the map
+            s with { Pending = p with { Options = [] } }, // nothing to choose
+            s with { Pending = p with { Id = new DecisionId(5) } }, // id not issued yet
         };
         Assert.All(bad, b => Assert.Throws<SnapshotFormatException>(() => Snapshot.Load(Snapshot.Save(b))));
 
@@ -266,7 +268,7 @@ public class PersistenceTests
     }
 
     [Theory]
-    [InlineData("\"version\":3", "\"version\":4,\"version\":3")]
+    [InlineData("\"version\":4", "\"version\":5,\"version\":4")]
     [InlineData("\"tick\":0", "\"tick\":5,\"tick\":0")]
     [InlineData("\"x\":0", "\"x\":2,\"x\":0")] // inside a unit
     [InlineData("\"pending\":null,", "")] // a field Save always writes
@@ -280,14 +282,14 @@ public class PersistenceTests
     [Fact]
     public void Command_log_load_rejects_duplicate_properties() =>
         Assert.Throws<SnapshotFormatException>(() =>
-            CommandLog.Load("{\"version\":3,\"seed\":1,\"seed\":2,\"commands\":[]}"));
+            CommandLog.Load("{\"version\":4,\"seed\":1,\"seed\":2,\"commands\":[]}"));
 
     [Theory]
     [InlineData("2147483648")]
     [InlineData("3000000000")]
     public void Version_too_large_for_an_int_is_still_a_newer_version(string version)
     {
-        var json = Snapshot.Save(State()).Replace("\"version\":3", "\"version\":" + version);
+        var json = Snapshot.Save(State()).Replace("\"version\":4", "\"version\":" + version);
         Assert.Equal(int.MaxValue, Assert.Throws<SnapshotVersionException>(() => Snapshot.Load(json)).Found);
     }
 
@@ -304,22 +306,23 @@ public class PersistenceTests
     [Theory]
     [InlineData("")]
     [InlineData("{}")]
-    [InlineData("{\"version\":3}")]
-    [InlineData("{\"version\":3,\"seed\":7}")]
-    [InlineData("{\"version\":3,\"seed\":-1,\"commands\":[]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[null]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[{\"type\":\"jump\"}]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1}]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1,\"dir\":\"Up\"}]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1,\"dir\":\"E\",\"option\":0}]}")]
-    [InlineData("{\"version\":3,\"seed\":7,\"commands\":[{\"type\":\"answer\",\"decision\":1}]}")]
+    [InlineData("{\"version\":4}")]
+    [InlineData("{\"version\":4,\"seed\":7}")]
+    [InlineData("{\"version\":4,\"seed\":-1,\"commands\":[]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[null]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[{\"type\":\"jump\"}]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1}]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1,\"dir\":\"Up\"}]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[{\"type\":\"move\",\"unit\":1,\"dir\":\"E\",\"option\":0}]}")]
+    [InlineData("{\"version\":4,\"seed\":7,\"commands\":[{\"type\":\"answer\",\"decision\":1}]}")]
     public void Command_log_load_rejects_malformed_input(string json) =>
         Assert.Throws<SnapshotFormatException>(() => CommandLog.Load(json));
 
     [Fact]
-    public void Command_log_load_rejects_newer_version() => Assert.Equal(4,
-        Assert.Throws<SnapshotVersionException>(() => CommandLog.Load("{\"version\":4,\"seed\":7,\"commands\":[]}"))
-            .Found);
+    public void Command_log_load_rejects_newer_version() =>
+        Assert.Equal(5,
+            Assert.Throws<SnapshotVersionException>(() => CommandLog.Load("{\"version\":5,\"seed\":7,\"commands\":[]}"))
+                .Found);
 
     /// <summary>
     /// A stream at counter 2^64 - 1 can never draw again, so such a save is refused at load (A1).
@@ -363,7 +366,7 @@ public class PersistenceTests
                 new CommandLog(RunSeed.Limit, ImmutableArray<Command>.Empty).Save()).Message);
 
     [Fact]
-    public void Command_log_keeps_the_larges_run_seed()
+    public void Command_log_keeps_the_largest_run_seed()
     {
         var log = new CommandLog(RunSeed.Limit - 1, ImmutableArray<Command>.Empty);
         Assert.Equal(RunSeed.Limit - 1, CommandLog.Load(log.Save()).Seed);
@@ -374,8 +377,16 @@ public class PersistenceTests
     [Fact]
     public void A_version_2_save_is_a_version_error()
     {
-        var v2 = Snapshot.Save(State()).Replace("\"version\":3", "\"version\":2");
+        var v2 = Snapshot.Save(State()).Replace("\"version\":4", "\"version\":2");
         Assert.Equal(2, Assert.Throws<SnapshotVersionException>(() => Snapshot.Load(v2)).Found);
+    }
+
+    // Save version 4 (M1-07) adds the active effects; version 3 saves are refused, not half loaded.
+    [Fact]
+    public void A_version_3_save_is_a_version_error()
+    {
+        var v3 = Snapshot.Save(State()).Replace("\"version\":4", "\"version\":3");
+        Assert.Equal(3, Assert.Throws<SnapshotVersionException>(() => Snapshot.Load(v3)).Found);
     }
 
     [Fact]
@@ -396,7 +407,7 @@ public class PersistenceTests
     {
         var s = State();
         var header = SaveHeader.Read(Snapshot.Save(s));
-        Assert.Equal(3, header.SaveVersion);
+        Assert.Equal(4, header.SaveVersion);
         Assert.Equal(RulesVersion.Current, header.RulesVersion);
         Assert.Equal(GenVersion.Current, header.GenVersion);
         Assert.Equal(s.Key.ManifestHash, header.ManifestHash);
@@ -405,7 +416,7 @@ public class PersistenceTests
         Assert.Equal(s.RunSeed, header.RunSeed);
     }
 
-    // Review Focus 3: the stored hashes must match the stored snapshots
+    // Review Focus 3: the stored hashes must match the stored snapshots.
     [Fact]
     public void An_edited_config_hash_is_refused()
     {
@@ -442,9 +453,9 @@ public class PersistenceTests
         Assert.NotNull(Snapshot.Load(otherManifest));
     }
 
-    // Ruling (M1-06): the file keeps its origin identity and SaveHeader.Read reports
+    // Ruling (M1-06 final review A3/B1/C4): the file keeps its origin identity and SaveHeader.Read reports
     // it, but a run loaded and saved again on this build is stamped with this build's identity.
-    // Keeping the origin across a re-save is the replay header's (M1-27) and comparability's (M2) job.
+    // keeping the origin across a re-save is the replay header's (M1-27) and comparability's (M2) job
     [Fact]
     public void Saving_a_loaded_run_again_stamps_this_builds_identity()
     {
